@@ -1,0 +1,7 @@
+project_id = "kiryl-math"
+
+[functions.notify-dispatch]
+verify_jwt = false   # защищён секретом CRON_SECRET, вызывается планировщиком
+
+[functions.telegram-auth]
+verify_jwt = false # Telegram initData проверяется внутри функции
