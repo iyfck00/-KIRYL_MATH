@@ -24,23 +24,39 @@ export default function AdminHome() {
   }, []);
   return <Async s={s}>{(d) => <>
     <section className="welcome">
-      <h1>Добро пожаловать, Кирилл!</h1>
-      <p>Ваш личный кабинет преподавателя. Всё важное о занятиях и учениках — в одном месте.</p>
-      <Link className="btn" to="/schedule">Перейти к занятиям&nbsp; →</Link>
+      <div className="welcome-copy">
+        <span className="eyebrow">ВАШЕ ПРОСТРАНСТВО ПРЕПОДАВАТЕЛЯ</span>
+        <h1>Добро пожаловать,<br />Кирилл!</h1>
+        <p>Математика. Просто. Эффективно.</p>
+        <Link className="btn welcome-btn" to="/schedule">Перейти к занятиям <span aria-hidden="true">→</span></Link>
+      </div>
+      <div className="chalk-art" aria-hidden="true">
+        <span className="formula formula-a">a² + b² = c²</span>
+        <span className="formula formula-b">∫ x² dx</span>
+        <span className="formula formula-c">π</span>
+        <svg viewBox="0 0 220 145" role="presentation"><path d="M12 116H202M25 15V116M25 116C53 116 57 28 90 28s40 88 76 88" /><path d="M111 33l70 38-70 31zM111 33v69M111 102l70-31" /><path d="M20 110l12 6-12 6M196 110l8 6-8 6" /></svg>
+      </div>
     </section>
     <div className="dashboard-grid">
-      <Link to="/students" className="metric-card" style={{textDecoration:"none",color:"inherit"}}><span className="metric-label">Мои ученики</span><strong className="metric-value">{d.students}</strong><span className="muted">Активных учеников</span></Link>
-      <Link to="/schedule" className="metric-card dark" style={{textDecoration:"none",color:"inherit"}}><span className="metric-label">Задания к проверке</span><strong className="metric-value">{d.pending}</strong><span className="metric-label">Ожидают выполнения</span></Link>
-      <Link to="/library" className="metric-card" style={{textDecoration:"none",color:"inherit"}}><span className="metric-label">Библиотека</span><strong className="metric-value">↗</strong><span className="muted">Тесты и материалы</span></Link>
-      <Link to="/finance" className="metric-card dark" style={{textDecoration:"none",color:"inherit"}}><span className="metric-label">Финансы</span><strong className="metric-value">₽</strong><span className="metric-label">Учёт оплат и занятий</span></Link>
+      <Link to="/students" className="metric-card"><span className="metric-icon">♟</span><span className="metric-title">Мои ученики</span><strong className="metric-value">{d.students}</strong><span className="metric-caption">активных учеников</span><span className="metric-arrow">›</span></Link>
+      <Link to="/schedule" className="metric-card"><span className="metric-icon">▦</span><span className="metric-title">Расписание</span><strong className="metric-value">{d.next.length}</strong><span className="metric-caption">ближайших занятий</span><span className="metric-arrow">›</span></Link>
+      <Link to="/library" className="metric-card"><span className="metric-icon">✓</span><span className="metric-title">Тесты</span><strong className="metric-value">{d.pending}</strong><span className="metric-caption">заданий ожидают</span><span className="metric-arrow">›</span></Link>
+      <Link to="/finance" className="metric-card"><span className="metric-icon">▣</span><span className="metric-title">Финансы</span><strong className="metric-value">₽</strong><span className="metric-caption">учёт оплат и занятий</span><span className="metric-arrow">›</span></Link>
     </div>
-    <div className="section-heading"><h2>Ближайшие занятия</h2><Link to="/schedule">Все →</Link></div>
-    {d.next.length === 0 ? <Empty>Ближайших занятий нет. Добавьте их в разделе «Расписание».</Empty> : d.next.map((l) => <div className="lesson-highlight" key={l.id}><strong>{fmtDateTime(l.starts_at, tz)}</strong><div>{one(l.students)?.first_name} {one(l.students)?.last_name}</div></div>)}
-    <div className="section-heading"><h2>Недавно выполненные тесты</h2><Link to="/library">Библиотека →</Link></div>
+    <div className="section-heading"><h2>Ближайшее занятие</h2><Link to="/schedule">Все занятия →</Link></div>
+    {d.next.length === 0 ? <Empty>Ближайших занятий пока нет. Добавьте их в разделе «Расписание».</Empty> : <div className="lesson-highlight">
+      <span className="lesson-symbol">▦</span><div className="lesson-info"><strong>{fmtDateTime(d.next[0].starts_at, tz)}</strong><span>{one(d.next[0].students)?.first_name} {one(d.next[0].students)?.last_name}</span></div><span className="online-pill">● Запланировано</span>
+    </div>}
+    <section className="stats-panel">
+      <div><span className="stats-kicker">ВАШЕ ПРОСТРАНСТВО</span><h2>Всё под контролем</h2><p>Ученики, занятия и результаты — в одном месте.</p></div>
+      <div className="stats-bars" aria-hidden="true"><i/><i/><i/><i/><i/></div>
+      <div className="stats-links"><Link to="/students">Ученики <b>{d.students}</b></Link><Link to="/library">На проверке <b>{d.pending}</b></Link><Link to="/schedule">Скоро <b>{d.next.length}</b></Link></div>
+    </section>
+    <div className="section-heading"><h2>Последние результаты</h2><Link to="/library">Библиотека →</Link></div>
     {d.recent.length === 0 ? <Empty>Выполненных тестов пока нет.</Empty> : d.recent.map((a, i) => {
       const assignment = one(a.test_assignments), st = one(assignment?.students), t = one(assignment?.tests);
       const pct = a.total > 0 ? Math.round((100 * a.correct) / a.total) : 0;
-      return <div className="card" key={`${a.finished_at}-${i}`}><b>{t?.title ?? "Тест"}</b><span>{st?.last_name} {st?.first_name}: {a.correct} из {a.total} — {pct}%</span></div>;
+      return <div className="card result-card" key={`${a.finished_at}-${i}`}><b>{t?.title ?? "Тест"}</b><span>{st?.last_name} {st?.first_name}: {a.correct} из {a.total} — {pct}%</span></div>;
     })}
   </>}</Async>;
 }

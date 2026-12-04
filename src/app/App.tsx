@@ -15,8 +15,12 @@ import TestRun from "../pages/student/TestRun";
 import Results from "../pages/student/Results";
 import StudentSettings from "../pages/student/Settings";
 
-const ADMIN_NAV: [string, string][] = [["/", "Главная"], ["/students", "Мои ученики"], ["/schedule", "Расписание"], ["/library", "Библиотека"], ["/finance", "Финансы"], ["/settings", "Настройки"]];
-const STUDENT_NAV: [string, string][] = [["/", "Главная"], ["/schedule", "Расписание"], ["/tasks", "Задания"], ["/results", "Результаты"], ["/settings", "Настройки"]];
+const ADMIN_NAV: [string, string, string][] = [
+  ["/", "Главная", "⌂"], ["/library", "Библиотека", "▤"], ["/finance", "Финансы", "▥"], ["/settings", "Настройки", "⚙"],
+];
+const STUDENT_NAV: [string, string, string][] = [
+  ["/", "Главная", "⌂"], ["/schedule", "Расписание", "▦"], ["/tasks", "Задания", "✓"], ["/settings", "Настройки", "⚙"],
+];
 
 function Shell() {
   const { role } = useAuth();
@@ -40,7 +44,7 @@ function Shell() {
         )}
       </main>
       <nav className="bottom" aria-label="Навигация">
-        {nav.map(([to, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}>{label}</NavLink>)}
+        {nav.map(([to, label, icon]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => (isActive ? "active" : "")}><span className="nav-icon" aria-hidden="true">{icon}</span><span>{label}</span></NavLink>)}
       </nav>
     </>
   );
