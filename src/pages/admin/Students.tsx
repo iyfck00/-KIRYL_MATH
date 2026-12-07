@@ -15,7 +15,7 @@ export function StudentForm({ initial, onDone }: { initial?: StudentRow; onDone:
     const f = new FormData(e.currentTarget);
     const tgId = Number(f.get("tg"));
     if (!Number.isSafeInteger(tgId) || tgId <= 0) { act.setError("Telegram ID — положительное целое число"); return; }
-    const args = { p_first: String(f.get("first")), p_last: String(f.get("last")), p_grade: Number(f.get("grade")), p_tg: tgId, p_price: Number(f.get("price")), p_note: String(f.get("note") ?? "") };
+    const args = { p_first: String(f.get("first")),  p_last: String(f.get("last") ?? "").trim(), p_grade: Number(f.get("grade")), p_tg: tgId, p_price: Number(f.get("price")), p_note: String(f.get("note") ?? "") };
     if (!(args.p_price >= 0) || !(args.p_grade >= 1 && args.p_grade <= 11)) { act.setError("Проверьте класс (1–11) и стоимость (≥ 0)"); return; }
     if (await act.run(() => initial ? rpc("update_student", { p_id: initial.id, ...args }) : rpc("add_student", args))) onDone();
   }
