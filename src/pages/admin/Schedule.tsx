@@ -10,7 +10,7 @@ import { supabase } from "../../lib/supabase";
 type Mode = "day" | "week" | "month";
 type L = { id: string; starts_at: string; ends_at: string; status: "scheduled" | "cancelled"; conducted_at: string | null; series_id: string | null;
   students: { first_name: string; last_name: string } | { first_name: string; last_name: string }[] | null; lesson_finance: { paid_at: string | null } | { paid_at: string | null }[] | null };
-const ACTION_LABEL: Record<Action, string> = { conduct: "Провести", conduct_pay: "Провести и оплатить", pay: "Оплачено", unpay: "Снять оплату", cancel: "Отменить занятие" };
+const ACTION_LABEL: Record<Action, string> = { conduct: "Провести", conduct_pay: "Провести и оплатить", pay: "Оплачено", unpay: "Снять оплату", unconduct: "Вернуть в запланированные", cancel: "Отменить занятие" };
 
 function LessonCard({ l, tz, onChange }: { l: L; tz: string; onChange: () => void }) {
   const act = useAction();
@@ -23,7 +23,14 @@ function LessonCard({ l, tz, onChange }: { l: L; tz: string; onChange: () => voi
       <div className="row between"><b>{fmtTimeRange(l.starts_at, l.ends_at, tz)}</b><span>{st?.last_name} {st?.first_name}</span></div>
       <div><Tag tone={lb.tone}>{lb.text}</Tag></div>
       <div className="row">
-        {allowedActions(view).map((a) => <Btn key={a} disabled={act.busy} onClick={() => run(() => rpc("set_lesson_state", { p_lesson: l.id, p_action: a }))}>{ACTION_LABEL[a]}</Btn>)}
+        {allowedActions(view).map((a) => <Btn key={a} disabled={act.busy} onClick={() => {
+          const message = a === "conduct" ? "Отметить занятие как проведённое?" :
+            a === "conduct_pay" ? "Отметить занятие как проведённое и оплаченное?" :
+            a === "unconduct" ? "Вернуть занятие в запланированные? Отметка о проведении будет снята." :
+            a === "unpay" ? "Снять отметку об оплате?" : null;
+          if (message && !window.confirm(message)) return;
+          run(() => rpc("set_lesson_state", { p_lesson: l.id, p_action: a }));
+        }}>{ACTION_LABEL[a]}</Btn>)}
         {l.series_id && view.status === "scheduled" && !view.conducted && <Btn disabled={act.busy} onClick={() => { if (window.confirm("Отменить эту серию и все будущие занятия?")) run(() => rpc("cancel_series", { p_series: l.series_id })); }}>Отменить серию</Btn>}
       </div>
       <ErrorBox msg={act.error} />

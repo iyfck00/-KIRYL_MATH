@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../app/AuthContext";
 import { Async, Empty, Tag } from "../../components/ui";
 import { taskState } from "../../domain/deadline";
-import { fmtDateTime, fmtTimeRange, fmtWeekday } from "../../domain/time";
+import { dayRangeUtc, fmtDateTime, fmtTimeRange, fmtWeekday, localDate } from "../../domain/time";
 import { one, q } from "../../lib/api";
 import { useAsync } from "../../lib/hooks";
 import { supabase } from "../../lib/supabase";
@@ -13,14 +13,16 @@ type Att = { correct: number; total: number; finished_at: string; test_assignmen
 export default function StudentHome() {
   const { tz } = useAuth();
   const s = useAsync(async () => {
+    const today = localDate(new Date(), tz);
+    const range = dayRangeUtc(today, tz);
     const [me, lessons, tasks, attempts] = await Promise.all([
       q<{ first_name: string; grade: number }>(supabase.from("students").select("first_name,grade").single()),
-      q<{ id: string; starts_at: string; ends_at: string }[]>(supabase.from("lessons").select("id,starts_at,ends_at").eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(3)),
+      q<{ id: string; starts_at: string; ends_at: string }[]>(supabase.from("lessons").select("id,starts_at,ends_at").eq("status", "scheduled").is("conducted_at", null).gte("starts_at", range.from.toISOString()).lt("starts_at", range.to.toISOString()).order("starts_at")),
       q<Asg[]>(supabase.from("test_assignments").select("id,due_at,tests(title)").eq("status", "assigned").order("due_at")),   // просроченные > 7 дней сюда не попадают (RLS)
       q<Att[]>(supabase.from("test_attempts").select("correct,total,finished_at,test_assignments(tests(title))").order("finished_at", { ascending: false })),
     ]);
     return { me, lessons, tasks, attempts };
-  }, []);
+  }, [tz]);
   return (
     <Async s={s}>{({ me, lessons, tasks, attempts }) => {
       const avg = attempts.length ? Math.round(attempts.reduce((a, x) => a + (100 * x.correct) / x.total, 0) / attempts.length) : null;

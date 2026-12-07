@@ -44,6 +44,11 @@ test("занятия: отменённое нельзя оплатить, опл
   assert.throws(() => applyAction(paid, "cancel"), /already_conducted/);
   assert.equal(lessonLabel(paid).text, "Проведено и оплачено");
   assert.equal(lessonLabel(applyAction(fresh, "conduct")).tone, "orange");
+  const conducted = applyAction(fresh, "conduct");
+  assert.deepEqual(allowedActions(conducted), ["pay", "unconduct"]);
+  assert.deepEqual(applyAction(conducted, "unconduct"), fresh);
+  assert.throws(() => applyAction(paid, "unconduct"), /paid_cannot_unconduct/);
+  assert.deepEqual(allowedActions(applyAction(paid, "unpay")), ["unconduct"]);
 });
 test("финансы: отменённые не в доходе, оплата не удваивается", () => {
   const rows = [
