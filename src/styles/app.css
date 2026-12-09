@@ -43,3 +43,21 @@ a.welcome-btn{text-decoration:none}
 :root[data-theme="dark"] .btn{background:#20352a;color:#d9ecdf;border-color:#3a5946}
 :root[data-theme="dark"] .btn.primary{background:#347b53;border-color:#347b53;color:#fff}
 @media(prefers-reduced-motion:reduce){.page-transition{animation:none}.btn{transition:none}}
+
+/* Theory library */
+.theory-breadcrumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:14px 0;color:var(--muted);font-size:13px}
+.theory-breadcrumb button{border:0;background:transparent;color:var(--green);font:inherit;font-weight:700;padding:3px 1px;cursor:pointer}
+.theory-folder{gap:9px}
+.theory-folder-open{width:100%;display:flex;flex-direction:row;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);background:var(--white);color:var(--forest);font:inherit;cursor:pointer}
+.theory-folder-open b{flex:1}
+.theory-folder-open>span:first-child{font-size:23px}
+.theory-folder-open>span:last-child{font-size:25px;color:var(--green)}
+.theory-file{display:flex;flex-direction:row;align-items:center;gap:11px}
+.theory-file-icon{font-size:25px;flex:none}
+.theory-file-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.theory-file-copy b{overflow-wrap:anywhere}
+.theory-file-copy .muted{overflow-wrap:anywhere;font-size:12px}
+.theory-access-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}
+.theory-access-row>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+@media(max-width:390px){nav.bottom{gap:1px;padding-left:4px;padding-right:4px}nav.bottom a{font-size:9px;padding-left:0;padding-right:0;min-width:0}.nav-icon{font-size:19px}.theory-file{flex-wrap:wrap}.theory-file-copy{min-width:calc(100% - 45px)}.theory-file>.btn{margin-left:36px}}
+:root[data-theme="dark"] .theory-folder-open{background:var(--white);color:var(--ink)}

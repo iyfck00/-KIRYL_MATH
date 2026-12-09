@@ -3,9 +3,19 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "https://esm.sh/fflate@0.
 import { HttpError } from "./auth.ts";
 
 export const FORMAT = "kiryl-math-backup";
-export const FORMAT_VERSION = 1;
-export const TABLES = ["app_settings","students","student_private","schedule_series","lessons","lesson_finance","lesson_exceptions","library_folders","tests","test_versions","test_keys","test_assignments","test_attempts","test_answers","notification_preferences","notification_jobs","audit_log"];
+export const FORMAT_VERSION = 2;
+const LEGACY_TABLES = ["app_settings","students","student_private","schedule_series","lessons","lesson_finance","lesson_exceptions","library_folders","tests","test_versions","test_keys","test_assignments","test_attempts","test_answers","notification_preferences","notification_jobs","audit_log"];
+export const TABLES = [...LEGACY_TABLES, "theory_folders", "theory_files", "theory_access"];
 const BUCKET = "materials"; // файлы Storage, входящие в копию (бакет backups в копию не входит)
+const MAX_ARCHIVE_BYTES = 50 * 1024 * 1024;
+const MAX_STORAGE_BYTES = 100 * 1024 * 1024;
+const MIME_BY_EXT: Record<string, string> = {
+  pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", txt: "text/plain",
+  doc: "application/msword", ppt: "application/vnd.ms-powerpoint", xls: "application/vnd.ms-excel",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+};
 
 export async function sha256(data: Uint8Array): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", data);
@@ -52,6 +62,8 @@ export async function buildBackup(db: SupabaseClient) {
   const manifest = { format: FORMAT, format_version: FORMAT_VERSION, created_at: new Date().toISOString(), tables, storage };
   files["manifest.json"] = strToU8(JSON.stringify(manifest, null, 1));
   const zip = zipSync(files, { level: 6 });
+  // Экспорт не должен создавать архив, который endpoint восстановления заведомо отклонит.
+  if (zip.length > MAX_ARCHIVE_BYTES) throw new HttpError(413, "backup_archive_too_large");
   return { zip, manifest, dump, storageFiles, sha256: await sha256(zip) };
 }
 
@@ -65,7 +77,7 @@ function validStoragePath(path: unknown): path is string {
 /** Проверка целостности и совместимости. Бросает HttpError(400, причина) до изменения данных. */
 export async function verifyBackup(bytes: Uint8Array) {
   // Ограничиваем размер входящего ZIP до его распаковки.
-  if (bytes.length > 50 * 1024 * 1024) throw new HttpError(413, "archive_too_large");
+  if (bytes.length > MAX_ARCHIVE_BYTES) throw new HttpError(413, "archive_too_large");
 
   let files: Record<string, Uint8Array>;
   try { files = unzipSync(bytes); } catch { throw new HttpError(400, "corrupt_archive"); }
@@ -80,17 +92,18 @@ export async function verifyBackup(bytes: Uint8Array) {
     storage?: { path?: unknown; size?: unknown; sha256?: unknown }[];
   };
   if (manifest.format !== FORMAT) throw new HttpError(400, "wrong_format");
-  if (manifest.format_version !== FORMAT_VERSION) throw new HttpError(400, "unsupported_version");
+  if (manifest.format_version !== 1 && manifest.format_version !== FORMAT_VERSION) throw new HttpError(400, "unsupported_version");
+  const expectedTables = manifest.format_version === 1 ? LEGACY_TABLES : TABLES;
   if (typeof manifest.created_at !== "string" || !Number.isFinite(Date.parse(manifest.created_at))) {
     throw new HttpError(400, "bad_manifest");
   }
   if (!manifest.tables || typeof manifest.tables !== "object" || Array.isArray(manifest.tables)
-      || Object.keys(manifest.tables).length !== TABLES.length) throw new HttpError(400, "bad_manifest");
+      || Object.keys(manifest.tables).length !== expectedTables.length) throw new HttpError(400, "bad_manifest");
   if (!Array.isArray(manifest.storage)) throw new HttpError(400, "bad_manifest");
 
   const dump: Record<string, unknown[]> = {};
   const expectedFiles = new Set(["manifest.json"]);
-  for (const t of TABLES) {
+  for (const t of expectedTables) {
     const meta = manifest.tables[t], f = files[`db/${t}.json`];
     if (!meta || !f) throw new HttpError(400, `missing_table:${t}`);
     if (!Number.isSafeInteger(meta.rows) || Number(meta.rows) < 0 || typeof meta.sha256 !== "string") {
@@ -104,6 +117,8 @@ export async function verifyBackup(bytes: Uint8Array) {
     if (!Array.isArray(rows) || rows.length !== meta.rows) throw new HttpError(400, `bad_table:${t}`);
     dump[t] = rows;
   }
+  // ZIP v1 predates the theory library; restore it with empty theory tables.
+  for (const t of TABLES) if (!(t in dump)) dump[t] = [];
 
   const storage: { path: string; bytes: Uint8Array }[] = [];
   const seenPaths = new Set<string>();
@@ -121,12 +136,12 @@ export async function verifyBackup(bytes: Uint8Array) {
       throw new HttpError(400, `bad_file:${s.path}`);
     }
     totalStorageBytes += f.length;
-    if (totalStorageBytes > 100 * 1024 * 1024) throw new HttpError(413, "backup_contents_too_large");
+    if (totalStorageBytes > MAX_STORAGE_BYTES) throw new HttpError(413, "backup_contents_too_large");
     storage.push({ path: s.path, bytes: f });
   }
 
   if (Object.keys(files).some((name) => !expectedFiles.has(name))) throw new HttpError(400, "unexpected_archive_file");
-  const counts = Object.fromEntries(TABLES.map((t) => [t, manifest.tables![t].rows as number]));
+  const counts = Object.fromEntries(TABLES.map((t) => [t, (manifest.tables![t]?.rows ?? 0) as number]));
   return {
     manifest,
     dump,
@@ -143,7 +158,9 @@ export async function replaceStorage(db: SupabaseClient, files: { path: string; 
     if (error) throw new HttpError(500, "storage_remove_failed");
   }
   for (const f of files) {
-    const { error } = await db.storage.from(BUCKET).upload(f.path, f.bytes, { upsert: true });
+    const ext = f.path.split(".").pop()?.toLowerCase() ?? "";
+    const contentType = MIME_BY_EXT[ext] ?? "application/octet-stream";
+    const { error } = await db.storage.from(BUCKET).upload(f.path, f.bytes, { upsert: true, contentType });
     if (error) throw new HttpError(500, "storage_upload_failed");
   }
 }

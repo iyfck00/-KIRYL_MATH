@@ -1,5 +1,5 @@
 import { useTheme } from "../../app/ThemeContext";
-import { ChangeEvent, useState } from "react";
+import { ChangeEvent, useEffect, useState } from "react";
 import { useAuth } from "../../app/AuthContext";
 import { Btn, ErrorBox } from "../../components/ui";
 import { rpc } from "../../lib/api";
@@ -7,7 +7,10 @@ import { useAction } from "../../lib/hooks";
 import { ANON_KEY, SUPABASE_URL, supabase } from "../../lib/supabase";
 
 type Summary = { created_at: string; format_version: number; tables: Record<string, number>; files: number };
-const ERR: Record<string, string> = { corrupt_archive: "Файл повреждён или это не ZIP-архив", no_manifest: "В архиве нет manifest.json", wrong_format: "Это не резервная копия KIRYL_MATH", unsupported_version: "Копия создана более новой версией приложения",
+const ERR: Record<string, string> = { backup_archive_too_large: "Архив превышает лимит 50 МБ. Уменьшите объём файлов в хранилище и повторите попытку",
+  backup_record_failed: "Архив подготовлен, но не удалось записать его в журнал резервных копий",
+  backup_audit_failed: "Не удалось записать операцию резервного копирования в журнал аудита",
+  corrupt_archive: "Файл повреждён или это не ZIP-архив", no_manifest: "В архиве нет manifest.json", wrong_format: "Это не резервная копия KIRYL_MATH", unsupported_version: "Копия создана более новой версией приложения",
   confirmation_required: "Нужно подтверждение", snapshot_failed: "Не удалось сохранить снимок текущих данных — восстановление отменено", restore_failed: "Не удалось восстановить данные; текущие данные не изменены", forbidden: "Недостаточно прав", unauthorized: "Войдите заново" };
 const errText = (code: string) => ERR[code] ?? (code.startsWith("checksum_mismatch") || code.startsWith("bad_table") || code.startsWith("bad_file") || code.startsWith("missing_table") ? `Копия повреждена (${code})` : "Ошибка сервера. Попробуйте позже");
 
@@ -27,15 +30,34 @@ export default function Settings() {
   const [sum, setSum] = useState<Summary | null>(null);
   const [agree, setAgree] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [downloadName, setDownloadName] = useState("kiryl-math-backup.zip");
+
+  useEffect(() => {
+    return () => {
+      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    };
+  }, [downloadUrl]);
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [tz];
 
   async function backup() {
+    setMsg(null);
+    setDownloadUrl(null);
     await act.run(async () => {
       const r = await call("backup-export", { method: "POST" });
       const blob = await r.blob();
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob); a.download = r.headers.get("x-backup-name") ?? "kiryl-math-backup.zip"; document.body.appendChild(a); a.click(); a.remove();
-      setMsg("Копия создана и скачана. Сохраните файл в надёжном месте (если загрузка не началась в Telegram — откройте приложение в браузере).");
+      if (blob.size < 4) throw new Error("Сервер вернул пустой файл резервной копии");
+      const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      const isZip = signature[0] === 0x50 && signature[1] === 0x4b
+        && ((signature[2] === 0x03 && signature[3] === 0x04)
+          || (signature[2] === 0x05 && signature[3] === 0x06)
+          || (signature[2] === 0x07 && signature[3] === 0x08));
+      if (!isZip) throw new Error("Сервер не вернул ZIP-архив. Резервная копия не подготовлена");
+
+      const nextUrl = URL.createObjectURL(blob);
+      setDownloadUrl(nextUrl);
+      setDownloadName(r.headers.get("x-backup-name") ?? "kiryl-math-backup.zip");
+      setMsg("Резервная копия подготовлена. Нажмите кнопку ниже, чтобы сохранить ZIP-файл на компьютер.");
     });
   }
   async function pick(e: ChangeEvent<HTMLInputElement>) {
@@ -72,8 +94,13 @@ export default function Settings() {
       </div>
       <h2>Резервное копирование</h2>
       <div className="card">
-        <span>Копия включает учеников, расписание, оплаты, библиотеку и версии тестов, назначения, результаты и файлы хранилища. Секреты в неё не попадают.</span>
+        <span>Копия включает учеников, расписание, оплаты, библиотеку, теорию, назначения и результаты тестов, а также файлы хранилища. Секреты в неё не попадают.</span>
         <Btn primary disabled={act.busy} onClick={() => void backup()}>{act.busy ? "Подождите…" : "Создать резервную копию"}</Btn>
+        {downloadUrl && (
+          <a className="btn primary" href={downloadUrl} download={downloadName} style={{ textDecoration: "none", textAlign: "center" }}>
+            Скачать резервную копию
+          </a>
+        )}
       </div>
       <div className="card">
         <b>Восстановить из копии</b>
