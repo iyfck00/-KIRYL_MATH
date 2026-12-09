@@ -52,7 +52,7 @@ export default function AdminHome() {
     <section className="stats-panel">
       <div><span className="stats-kicker">ВАШЕ ПРОСТРАНСТВО</span><h2>Всё под контролем</h2><p>Ученики, занятия и результаты — в одном месте.</p></div>
       <div className="stats-bars" aria-hidden="true"><i/><i/><i/><i/><i/></div>
-      <div className="stats-links"><Link to="/students">Ученики <b>{d.students}</b></Link><Link to="/library">На проверке <b>{d.pending}</b></Link><Link to="/schedule">Сегодня <b>{d.next.length}</b></Link></div>
+      <div className="stats-links"><Link to="/students">Ученики <b>{d.students}</b></Link><Link to="/library">Ожидают выполнения <b>{d.pending}</b></Link><Link to="/schedule">Сегодня <b>{d.next.length}</b></Link></div>
     </section>
     <div className="section-heading"><h2>Последние результаты</h2><Link to="/library">Библиотека →</Link></div>
     {d.recent.length === 0 ? <Empty>Выполненных тестов пока нет.</Empty> : d.recent.map((a, i) => {

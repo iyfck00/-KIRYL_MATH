@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{color-scheme:light;--forest:#123f31;--forest-2:#1b5943;--green:#287653;--mint:#e4f1e4;--mint-2:#d2e8d2;--sage:#a9c8a9;--paper:#f3f7ef;--white:#fffefa;--ink:#1c3028;--muted:#66796d;--line:#dce8dc;--r:19px;font-family:'DM Sans',Manrope,system-ui,sans-serif}
-*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;width:100%;overflow-x:hidden}body{background:var(--paper);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}html,body,#root{margin:0;min-height:100%;width:100%;overflow-x:hidden}body{background:radial-gradient(ellipse at 8% 0%,rgba(195,222,190,.35),transparent 38%),radial-gradient(ellipse at 96% 28%,rgba(211,232,210,.32),transparent 34%),var(--paper);color:var(--ink);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 main{padding:14px 14px calc(100px + env(safe-area-inset-bottom));max-width:760px;margin:auto;padding-top:calc(12px + env(safe-area-inset-top))}
 h1,h2,h3{font-family:Manrope,sans-serif}h1{font-size:clamp(24px,6vw,32px);line-height:1.14;letter-spacing:-.7px;margin:12px 0 16px;color:var(--forest)}h2{font-size:18px;letter-spacing:-.25px;margin:24px 0 11px;color:var(--forest)}h3{font-size:16px;margin:12px 0 6px}
 .logo{display:flex;align-items:center;gap:10px;color:var(--forest);padding:3px 2px 12px;border-bottom:1px solid var(--line);font-size:19px;letter-spacing:.25px}.logo b{font-family:Manrope,sans-serif;font-weight:800}.logo svg{flex:none}
@@ -23,3 +23,23 @@ nav.bottom a{flex:1;min-width:0;max-width:180px;display:flex;flex-direction:colu
 @media(min-width:600px){main{padding-left:24px;padding-right:24px}.welcome{padding:28px}.dashboard-grid{gap:13px}.metric-card{padding:17px;min-height:130px}}
 @media(max-width:360px){main{padding-left:10px;padding-right:10px}.welcome{padding:18px;min-height:175px}.welcome-copy{width:72%}.chalk-art{width:38%;right:0}.metric-card{padding:11px;min-height:108px}.metric-title{font-size:11px}.online-pill{font-size:8px;padding:4px 6px}nav.bottom a{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* KIRYL_MATH update: navigation, transitions and themes */
+.back-control{display:inline-flex;align-items:center;gap:7px;margin:9px 0 2px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--forest);font:600 13px system-ui,sans-serif;cursor:pointer}
+.page-transition{animation:page-enter .22s ease-out both}
+@keyframes page-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+a.welcome-btn{text-decoration:none}
+:root{--card:var(--white)}
+:root[data-theme="dark"]{color-scheme:dark;--forest:#d4eadb;--forest-2:#b7d9c4;--green:#73bd91;--mint:#203b30;--mint-2:#294b39;--sage:#7ba98b;--paper:#101b16;--white:#192820;--ink:#e7f0e9;--muted:#a9bdb0;--line:#30483a;--card:var(--white)}
+:root[data-theme="dark"] body{background:radial-gradient(ellipse at 15% 0%,rgba(66,125,87,.16),transparent 42%),var(--paper)}
+:root[data-theme="dark"] input,:root[data-theme="dark"] select,:root[data-theme="dark"] textarea{background:#122019;color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] nav.bottom{background:rgba(20,37,28,.96);border-color:var(--line)}
+:root[data-theme="dark"] nav.bottom a{color:#a7bdad}
+:root[data-theme="dark"] nav.bottom a.active{background:#294b39;color:#e5f4e9}
+:root[data-theme="dark"] .metric-card,:root[data-theme="dark"] .lesson-highlight{background:linear-gradient(145deg,#203b30,#294b39);border-color:#365743;color:var(--ink)!important}
+:root[data-theme="dark"] .metric-title,:root[data-theme="dark"] .metric-value,:root[data-theme="dark"] .lesson-info strong{color:#e1f1e5}
+:root[data-theme="dark"] .metric-caption{color:#b4c9b9}
+:root[data-theme="dark"] .welcome,:root[data-theme="dark"] .stats-panel{box-shadow:0 12px 28px rgba(0,0,0,.24)}
+:root[data-theme="dark"] .btn{background:#20352a;color:#d9ecdf;border-color:#3a5946}
+:root[data-theme="dark"] .btn.primary{background:#347b53;border-color:#347b53;color:#fff}
+@media(prefers-reduced-motion:reduce){.page-transition{animation:none}.btn{transition:none}}

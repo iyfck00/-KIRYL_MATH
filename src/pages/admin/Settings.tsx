@@ -1,3 +1,4 @@
+import { useTheme } from "../../app/ThemeContext";
 import { ChangeEvent, useState } from "react";
 import { useAuth } from "../../app/AuthContext";
 import { Btn, ErrorBox } from "../../components/ui";
@@ -20,6 +21,7 @@ async function call(path: string, init: RequestInit) {
 export default function Settings() {
   const { tz, setTz } = useAuth();
   const act = useAction();
+  const { theme, setTheme } = useTheme();
   const [zone, setZone] = useState(tz);
   const [file, setFile] = useState<{ bytes: ArrayBuffer; name: string } | null>(null);
   const [sum, setSum] = useState<Summary | null>(null);
@@ -57,6 +59,11 @@ export default function Settings() {
   return (
     <>
       <h1>Настройки</h1>
+      <h2>Внешний вид</h2>
+      <div className="card">
+        <span className="muted">Выбери оформление приложения на этом устройстве.</span>
+        <div className="seg"><Btn primary={theme === "light"} onClick={() => setTheme("light")}>Светлая тема</Btn><Btn primary={theme === "dark"} onClick={() => setTheme("dark")}>Тёмная тема</Btn></div>
+      </div>
       <h2>Часовой пояс</h2>
       <div className="card">
         <select value={zone} onChange={(e) => setZone(e.target.value)} aria-label="Часовой пояс">{zones.map((z) => <option key={z}>{z}</option>)}</select>

@@ -1,3 +1,4 @@
+import { useTheme } from "../../app/ThemeContext";
 import { Async, ErrorBox } from "../../components/ui";
 import { q, rpc } from "../../lib/api";
 import { useAction, useAsync } from "../../lib/hooks";
@@ -6,6 +7,7 @@ import { supabase } from "../../lib/supabase";
 type Prefs = { lesson_reminder: boolean; new_test: boolean };
 export default function StudentSettings() {
   const act = useAction();
+  const { theme, setTheme } = useTheme();
   const s = useAsync(async () => ({
     me: await q<{ first_name: string; last_name: string; grade: number }>(supabase.from("students").select("first_name,last_name,grade").single()),
     prefs: (await q<Prefs[]>(supabase.from("notification_preferences").select("lesson_reminder,new_test"))) [0] ?? { lesson_reminder: true, new_test: true },
@@ -17,6 +19,8 @@ export default function StudentSettings() {
       <Async s={s}>{({ me, prefs }) => (
         <>
           <div className="card"><b>{me.last_name} {me.first_name}</b><span className="muted">{me.grade} класс</span></div>
+          <h2>Внешний вид</h2>
+          <div className="card"><span className="muted">Оформление приложения на этом устройстве.</span><div className="seg"><button className={`btn ${theme === "light" ? "on" : ""}`} onClick={() => setTheme("light")}>Светлая</button><button className={`btn ${theme === "dark" ? "on" : ""}`} onClick={() => setTheme("dark")}>Тёмная</button></div></div>
           <h2>Уведомления в Telegram</h2>
           <div className="card">
             <label className="inline"><input type="checkbox" checked={prefs.lesson_reminder} disabled={act.busy} onChange={(e) => toggle("lesson_reminder", e.target.checked)} /> Напоминать о занятии за час</label>

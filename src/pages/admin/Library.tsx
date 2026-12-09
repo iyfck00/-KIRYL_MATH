@@ -19,7 +19,7 @@ export default function Library() {
   const act = useAction();
   const s = useAsync(async () => {
     const [folders, tests, students] = await Promise.all([
-      q<Folder[]>(supabase.from("library_folders").select("id,parent_id,name").order("name")),
+      q<Folder[]>(supabase.from("library_folders").select("id,parent_id,name")),
       q<Test[]>(supabase.from("tests").select("id,title,grade,topic,questions_count,created_at,folder_id,current_version").is("deleted_at", null).order("title")),
       q<{ id: string; first_name: string; last_name: string }[]>(supabase.from("students").select("id,first_name,last_name").eq("active", true).order("last_name")),
     ]);
@@ -32,10 +32,11 @@ export default function Library() {
       const byId = new Map(folders.map((f) => [f.id, f]));
       const path = (id: string | null): Folder[] => { const out: Folder[] = []; let x = id ? byId.get(id) : undefined; while (x) { out.unshift(x); x = x.parent_id ? byId.get(x.parent_id) : undefined; } return out; };
       const label = (id: string) => path(id).map((f) => f.name).join(" / ");
-      const sub = folders.filter((f) => f.parent_id === cur);
+      const sortFolders = (items: Folder[]) => [...items].sort((a, b) => { const an = Number.parseInt(a.name, 10); const bn = Number.parseInt(b.name, 10); if (Number.isFinite(an) && Number.isFinite(bn)) return an - bn; return a.name.localeCompare(b.name, "ru"); });
+      const sub = sortFolders(folders.filter((f) => f.parent_id === cur));
       const here = tests.filter((t) => t.folder_id === cur);
       const FolderSelect = ({ name, exclude }: { name: string; exclude?: string }) => (
-        <label>Куда<select name={name}><option value="">Корень библиотеки</option>{folders.filter((f) => f.id !== exclude).map((f) => <option key={f.id} value={f.id}>{label(f.id)}</option>)}</select></label>
+        <label>Куда<select name={name}><option value="">Корень библиотеки</option>{sortFolders(folders.filter((f) => f.id !== exclude)).map((f) => <option key={f.id} value={f.id}>{label(f.id)}</option>)}</select></label>
       );
       async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
