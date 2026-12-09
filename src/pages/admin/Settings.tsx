@@ -33,11 +33,6 @@ export default function Settings() {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [downloadName, setDownloadName] = useState("kiryl-math-backup.zip");
 
-  useEffect(() => {
-    return () => {
-      if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-    };
-  }, [downloadUrl]);
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [tz];
 
   async function backup() {
@@ -45,20 +40,21 @@ export default function Settings() {
     setDownloadUrl(null);
     await act.run(async () => {
       const r = await call("backup-export", { method: "POST" });
-      const blob = await r.blob();
-      if (blob.size < 4) throw new Error("Сервер вернул пустой файл резервной копии");
-      const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-      const isZip = signature[0] === 0x50 && signature[1] === 0x4b
-        && ((signature[2] === 0x03 && signature[3] === 0x04)
-          || (signature[2] === 0x05 && signature[3] === 0x06)
-          || (signature[2] === 0x07 && signature[3] === 0x08));
-      if (!isZip) throw new Error("Сервер не вернул ZIP-архив. Резервная копия не подготовлена");
-
-      const nextUrl = URL.createObjectURL(blob);
-      setDownloadUrl(nextUrl);
-      setDownloadName(r.headers.get("x-backup-name") ?? "kiryl-math-backup.zip");
-      setMsg("Резервная копия подготовлена. Нажмите кнопку ниже, чтобы сохранить ZIP-файл на компьютер.");
+      const result = await r.json() as { downloadUrl?: string; name?: string };
+      if (!result.downloadUrl) throw new Error("Сервер не вернул ссылку для скачивания");
+      setDownloadUrl(result.downloadUrl);
+      setDownloadName(result.name ?? "kiryl-math-backup.zip");
+      setMsg("Резервная копия подготовлена. Нажмите «Скачать резервную копию». Ссылка действует 10 минут.");
     });
+  }
+  function downloadBackup() {
+    if (!downloadUrl) return;
+    const webApp = (window as unknown as { Telegram?: { WebApp?: { openLink?: (url: string) => void } } }).Telegram?.WebApp;
+    if (webApp?.openLink) {
+      webApp.openLink(downloadUrl);
+    } else {
+      window.open(downloadUrl, "_blank", "noopener,noreferrer");
+    }
   }
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]; e.target.value = "";
@@ -97,9 +93,9 @@ export default function Settings() {
         <span>Копия включает учеников, расписание, оплаты, библиотеку, теорию, назначения и результаты тестов, а также файлы хранилища. Секреты в неё не попадают.</span>
         <Btn primary disabled={act.busy} onClick={() => void backup()}>{act.busy ? "Подождите…" : "Создать резервную копию"}</Btn>
         {downloadUrl && (
-          <a className="btn primary" href={downloadUrl} download={downloadName} style={{ textDecoration: "none", textAlign: "center" }}>
+          <Btn primary onClick={downloadBackup}>
             Скачать резервную копию
-          </a>
+          </Btn>
         )}
       </div>
       <div className="card">
