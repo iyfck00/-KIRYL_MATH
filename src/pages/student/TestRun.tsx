@@ -32,10 +32,28 @@ export default function TestRun() {
       const c = one(a.test_versions)?.content;
       if (!c) return <ErrorBox msg="Задание недоступно" />;
       if (a.status === "completed" && !result) return <div className="card">Этот тест уже выполнен. Результат — в разделе «Результаты».<Btn onClick={() => nav("/results")}>К результатам</Btn></div>;
-      if (result) return (
-        <div className="card"><h1>Готово!</h1><b>{result.correct} из {result.total} — {Math.round((100 * result.correct) / result.total)}%</b>
-          <Btn primary onClick={() => nav(`/results/${a.id}`)}>Посмотреть ответы</Btn><Btn onClick={() => nav("/")}>На главную</Btn></div>
-      );
+      if (result) {
+        const percent = result.total > 0 ? Math.round((100 * result.correct) / result.total) : 0;
+        const celebration = percent === 100
+          ? { icon: "🏆", title: "Невероятно! Идеальный результат!", text: "Ты настоящий математический чемпион. Так держать!" }
+          : percent >= 90
+            ? { icon: "🌟", title: "Потрясающая работа!", text: "Ты отлично справился. Видно, сколько сил ты вложил!" }
+            : percent >= 75
+              ? { icon: "👏", title: "Ты большой молодец!", text: "Очень хороший результат. Продолжай в том же духе!" }
+              : percent >= 50
+                ? { icon: "💪", title: "Хорошая работа!", text: "Ты уже многое знаешь. Немного практики — и будет ещё лучше!" }
+                : { icon: "🌱", title: "Это шаг вперёд!", text: "Ошибки помогают учиться. Разберись с ответами — и в следующий раз получится лучше!" };
+        return <section className={`test-celebration ${percent === 100 ? "perfect" : ""}`}>
+          <div className="celebration-glow" aria-hidden="true" />
+          <span className="celebration-icon" aria-hidden="true">{celebration.icon}</span>
+          <span className="student-kicker">ТЕСТ ЗАВЕРШЁН</span>
+          <h1>{celebration.title}</h1>
+          <p>{celebration.text}</p>
+          <div className="celebration-score"><strong>{percent}%</strong><span>{result.correct} правильных из {result.total}</span></div>
+          <div className="bar celebration-bar" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${percent}%` }} /></div>
+          <Btn primary onClick={() => nav(`/results/${a.id}`)}>Посмотреть ответы</Btn><Btn onClick={() => nav("/")}>На главную</Btn>
+        </section>;
+      }
       if (!started) return (
         <div className="card"><h1>{c.title}</h1><span>{c.subject}{c.grade ? ` · ${c.grade} класс` : ""}</span><span>Вопросов: {c.questions.length} · примерно {c.duration_min} мин.</span>{c.description && <span className="muted">{c.description}</span>}
           <ErrorBox msg={act.error} /><Btn primary disabled={act.busy} onClick={() => void act.run(async () => { await rpc("start_attempt", { p_assignment: a.id }); setStarted(true); })}>Приступить к тесту</Btn></div>

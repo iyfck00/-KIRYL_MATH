@@ -26,21 +26,37 @@ export default function StudentHome() {
   return (
     <Async s={s}>{({ me, lessons, tasks, attempts }) => {
       const avg = attempts.length ? Math.round(attempts.reduce((a, x) => a + (100 * x.correct) / x.total, 0) / attempts.length) : null;
+      const pendingCount = tasks.length;
+      const best = attempts.length ? Math.max(...attempts.map((x) => x.total > 0 ? Math.round((100 * x.correct) / x.total) : 0)) : null;
       return (
-        <>
-          <h1>{me.first_name}, {me.grade} класс</h1>
-          <h2>Моё расписание</h2>
-          {lessons.length === 0 ? <Empty>Ближайших занятий нет.</Empty> : lessons.map((l) => <div className="card" key={l.id}><b>{fmtWeekday(l.starts_at, tz)}</b> {fmtDateTime(l.starts_at, tz).slice(0, 5)} · {fmtTimeRange(l.starts_at, l.ends_at, tz)}</div>)}
-          <h2><Link to="/tasks" style={{ color: "inherit" }}>Мои задания</Link></h2>
-          {tasks.length === 0 ? <div className="card">Ты большой молодец! Все задания выполнены! На сегодня заданий больше нет. Отдыхай и продолжай в том же духе!</div> : tasks.map((t) => {
+        <div className="student-dashboard">
+          <section className="student-welcome">
+            <div className="student-welcome-orbit" aria-hidden="true">∑</div>
+            <span className="student-kicker">ТВОЯ МАТЕМАТИЧЕСКАЯ ТЕРРИТОРИЯ</span>
+            <h1>Привет, {me.first_name}! 👋</h1>
+            <p>{me.grade} класс — каждый шаг приближает тебя к большой цели.</p>
+            <Link className="student-welcome-action" to="/schedule">Моё расписание <span>→</span></Link>
+          </section>
+
+          <section className="student-quick-grid" aria-label="Быстрый доступ">
+            <Link to="/tasks" className="student-quick-card quick-tasks"><span className="quick-symbol">✎</span><strong>Задания</strong><span>{pendingCount ? `${pendingCount} ожидают выполнения` : 'Всё выполнено!'}</span><b>→</b></Link>
+            <Link to="/theory" className="student-quick-card quick-theory"><span className="quick-symbol">▤</span><strong>Теория</strong><span>Правила и материалы</span><b>→</b></Link>
+            <Link to="/schedule" className="student-quick-card quick-schedule"><span className="quick-symbol">▦</span><strong>Расписание</strong><span>{lessons.length ? `${lessons.length} занятия сегодня` : 'Планируй неделю'}</span><b>→</b></Link>
+            <Link to="/results" className="student-quick-card quick-results"><span className="quick-symbol">★</span><strong>Результаты</strong><span>{attempts.length ? `${attempts.length} тестов пройдено` : 'Твои достижения'}</span><b>→</b></Link>
+          </section>
+
+          <div className="student-section-title"><div><span className="student-kicker">ТВОЙ ПЛАН</span><h2>Ближайшие занятия</h2></div><Link to="/schedule" className="student-text-link">Все →</Link></div>
+          {lessons.length === 0 ? <div className="student-empty"><span>☀️</span><div><b>Пока свободное время</b><p>Ближайших занятий на сегодня нет. Можно повторить теорию или выполнить задания.</p></div></div> : lessons.map((l) => <div className="student-lesson-card" key={l.id}><span className="student-lesson-icon">▦</span><div><b>{fmtWeekday(l.starts_at, tz)}</b><span>{fmtTimeRange(l.starts_at, l.ends_at, tz)}</span></div><span className="student-lesson-time">{fmtDateTime(l.starts_at, tz).slice(0, 5)}</span></div>)}
+
+          <div className="student-section-title"><div><span className="student-kicker">ТВОИ ДОСТИЖЕНИЯ</span><h2>Результаты</h2></div><Link to="/results" className="student-text-link">Подробнее →</Link></div>
+          <section className="student-progress-card"><div><span className="student-kicker">УЖЕ ПОЛУЧАЕТСЯ</span><strong>{attempts.length ? `${avg}%` : 'Начни свой путь'}</strong><p>{attempts.length ? `Средний результат · лучший ${best}%` : 'Пройди первый тест — здесь появятся твои успехи.'}</p></div><div className="student-progress-mark" aria-hidden="true">✦</div></section>
+
+          <div className="student-section-title"><div><span className="student-kicker">НЕ ЗАБЫВАЙ</span><h2>Мои задания</h2></div><Link to="/tasks" className="student-text-link">Все →</Link></div>
+          {tasks.length === 0 ? <div className="student-empty"><span>🏆</span><div><b>Ты большой молодец!</b><p>Все задания выполнены. Можно немного отдохнуть!</p></div></div> : tasks.slice(0, 3).map((t) => {
             const late = taskState(t.due_at, new Date(), tz) === "overdue";
-            return <Link key={t.id} to={`/task/${t.id}`} style={{ textDecoration: "none", color: "inherit" }}><div className="card"><b>{one(t.tests)?.title}</b><span className="muted">до {fmtDateTime(t.due_at, tz)}</span>{late && <span><Tag tone="red">Просрочено</Tag></span>}</div></Link>;
+            return <Link key={t.id} to={`/task/${t.id}`} className="student-task-card"><span className="student-task-icon">✎</span><span className="student-task-copy"><b>{one(t.tests)?.title}</b><small>Срок: {fmtDateTime(t.due_at, tz)}</small></span><span className="student-task-arrow">{late ? '!' : '→'}</span>{late && <Tag tone="red">Просрочено</Tag>}</Link>;
           })}
-          <h2><Link to="/results" style={{ color: "inherit" }}>Последние результаты</Link></h2>
-          {attempts.length === 0 ? <Empty>Завершённых тестов пока нет.</Empty> : <>
-            {attempts.slice(0, 3).map((a, i) => <div className="card" key={i}><b>{one(one(a.test_assignments)?.tests)?.title}</b><span>{a.correct} из {a.total} — {Math.round((100 * a.correct) / a.total)}%</span></div>)}
-            <div className="card muted">Завершено тестов: {attempts.length} · средний результат: {avg}%</div></>}
-        </>
+        </div>
       );
     }}</Async>
   );

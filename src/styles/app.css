@@ -61,3 +61,47 @@ a.welcome-btn{text-decoration:none}
 .theory-access-row>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
 @media(max-width:390px){nav.bottom{gap:1px;padding-left:4px;padding-right:4px}nav.bottom a{font-size:9px;padding-left:0;padding-right:0;min-width:0}.nav-icon{font-size:19px}.theory-file{flex-wrap:wrap}.theory-file-copy{min-width:calc(100% - 45px)}.theory-file>.btn{margin-left:36px}}
 :root[data-theme="dark"] .theory-folder-open{background:var(--white);color:var(--ink)}
+
+/* Student dashboard refresh */
+.student-dashboard{display:flex;flex-direction:column;gap:4px;padding-top:10px}
+.student-welcome{position:relative;isolation:isolate;overflow:hidden;padding:24px 20px 20px;border-radius:25px;color:#fff;background:linear-gradient(125deg,#123f31 0%,#176044 58%,#33805a 100%);box-shadow:0 13px 30px rgba(18,63,49,.18);margin:7px 0 14px}
+.student-welcome:after{content:"";position:absolute;z-index:-1;width:220px;height:220px;border:1px solid rgba(235,255,235,.16);border-radius:50%;right:-75px;top:-95px;box-shadow:0 0 0 22px rgba(235,255,235,.035),0 0 0 48px rgba(235,255,235,.025)}
+.student-welcome-orbit{position:absolute;right:20px;bottom:-27px;font:italic 115px Georgia,serif;color:rgba(236,250,231,.14);line-height:1}
+.student-kicker{display:block;color:#78a88a;font-size:10px;letter-spacing:1.55px;font-weight:800}
+.student-welcome .student-kicker{color:#c6e5cb}
+.student-welcome h1{position:relative;color:#fff;font-size:clamp(25px,6.4vw,34px);margin:10px 0 7px;max-width:85%}
+.student-welcome p{position:relative;color:#e0eee2;font-size:13px;margin:0 0 18px;max-width:85%}
+.student-welcome-action{position:relative;display:inline-flex;align-items:center;gap:18px;text-decoration:none!important;background:#d9efce;color:#164a34;padding:11px 15px;border-radius:13px;font-size:13px;font-weight:800;min-height:44px}
+.student-welcome-action span{font-size:18px}
+.student-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 13px}
+.student-quick-card{position:relative;min-height:126px;padding:14px;border:1px solid var(--line);border-radius:19px;text-decoration:none!important;color:var(--forest)!important;background:linear-gradient(145deg,#fffefa,#edf6e9);display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;box-shadow:0 6px 17px rgba(18,63,49,.055);transition:transform .16s,box-shadow .16s}
+.student-quick-card:active,.admin-action:active{transform:scale(.98)}
+.student-quick-card .quick-symbol{font-size:25px;color:var(--green);margin-bottom:5px}
+.student-quick-card strong{font:800 15px Manrope,sans-serif}
+.student-quick-card>span:not(.quick-symbol){font-size:11px;color:var(--muted)}
+.student-quick-card>b{position:absolute;right:13px;top:10px;color:var(--green);font-size:21px}
+.quick-tasks{background:linear-gradient(145deg,#f7fff1,#e3f2d9)}.quick-theory{background:linear-gradient(145deg,#f2fbf8,#dcefe8)}.quick-schedule{background:linear-gradient(145deg,#f8fbff,#e4edf7)}.quick-results{background:linear-gradient(145deg,#fffaf0,#f5ebd7)}
+.student-section-title{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:15px 1px 8px}
+.student-section-title h2{margin:2px 0 0;font-size:19px}
+.student-text-link{font-size:12px;text-decoration:none!important;background:var(--mint);padding:7px 10px;border-radius:999px;white-space:nowrap}
+.student-empty{display:flex;align-items:center;gap:12px;padding:15px;background:var(--white);border:1px solid var(--line);border-radius:17px;box-shadow:0 5px 15px rgba(18,63,49,.045)}
+.student-empty>span{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:14px;background:var(--mint);font-size:22px}
+.student-empty b{color:var(--forest);font-size:13px}.student-empty p{margin:2px 0 0;color:var(--muted);font-size:11px;line-height:1.45}
+.student-lesson-card{display:flex;align-items:center;gap:12px;padding:13px;background:var(--white);border:1px solid var(--line);border-radius:17px;margin:5px 0;box-shadow:0 5px 15px rgba(18,63,49,.045)}
+.student-lesson-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:var(--mint);color:var(--green);font-size:21px}
+.student-lesson-card>div{display:flex;flex-direction:column;flex:1}.student-lesson-card b{font-size:13px}.student-lesson-card>div span{font-size:11px;color:var(--muted)}.student-lesson-time{font-weight:800;color:var(--green);font-size:17px}
+.student-progress-card{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;padding:17px 18px;border-radius:19px;background:linear-gradient(120deg,#143f30,#246b4a);color:white;box-shadow:0 8px 20px rgba(18,63,49,.13)}
+.student-progress-card .student-kicker{color:#c2dfc5}.student-progress-card strong{display:block;font:800 27px Manrope,sans-serif;margin:3px 0}.student-progress-card p{margin:0;color:#d9e9dc;font-size:11px}.student-progress-mark{font-size:55px;color:#cde7bf;opacity:.8;margin-right:8px}
+.student-task-card{display:flex;align-items:center;gap:10px;padding:12px;margin:6px 0;background:var(--white);border:1px solid var(--line);border-radius:16px;text-decoration:none!important;color:var(--forest)!important;box-shadow:0 4px 13px rgba(18,63,49,.04)}
+.student-task-icon{display:grid;place-items:center;width:39px;height:39px;border-radius:12px;background:var(--mint);color:var(--green);font-size:20px;flex:none}.student-task-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}.student-task-copy b{font-size:12px}.student-task-copy small{color:var(--muted);font-size:10px}.student-task-arrow{font-size:20px;color:var(--green);font-weight:800}
+.admin-action-panel{margin:15px 0}.admin-action-panel .section-heading{margin-top:0}.admin-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-action{display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto auto;column-gap:9px;align-items:center;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--white);text-decoration:none!important;color:var(--forest)!important;box-shadow:0 4px 14px rgba(18,63,49,.045)}.admin-action>span{grid-row:1/3;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--mint);color:var(--green);font-size:21px}.admin-action b{font-size:12px}.admin-action small{font-size:10px;color:var(--muted)}
+.test-celebration{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:27px 20px 22px;margin:14px 0;border-radius:25px;border:1px solid var(--line);background:linear-gradient(155deg,var(--white),var(--mint));box-shadow:0 12px 30px rgba(18,63,49,.09)}
+.test-celebration .celebration-glow{position:absolute;z-index:-1;width:240px;height:240px;border-radius:50%;background:rgba(119,183,126,.13);filter:blur(2px);top:-140px;right:-80px}
+.celebration-icon{font-size:54px;line-height:1;animation:celebrate-in .55s cubic-bezier(.2,.8,.2,1) both}.test-celebration h1{font-size:clamp(22px,6vw,29px);margin:0;color:var(--forest)}.test-celebration>p{margin:0;color:var(--muted);font-size:13px;max-width:330px}.celebration-score{display:flex;flex-direction:column;gap:0;margin:4px 0}.celebration-score strong{font:800 43px Manrope,sans-serif;color:var(--green);line-height:1.1}.celebration-score span{font-size:12px;color:var(--muted)}.celebration-bar{width:100%;height:10px;margin:0 0 5px}.test-celebration>.btn{width:100%;max-width:360px}.test-celebration.perfect{background:linear-gradient(155deg,#fffdf1,#eaf5dc);border-color:#d9e8c5}.test-celebration.perfect .celebration-score strong{color:#9a7627}
+@keyframes celebrate-in{from{opacity:0;transform:translateY(12px) scale(.8)}to{opacity:1;transform:translateY(0) scale(1)}}
+:root[data-theme="dark"] .student-quick-card,:root[data-theme="dark"] .student-empty,:root[data-theme="dark"] .student-lesson-card,:root[data-theme="dark"] .student-task-card,:root[data-theme="dark"] .admin-action{background:var(--white);color:var(--ink)!important;border-color:var(--line)}
+:root[data-theme="dark"] .student-quick-card>span:not(.quick-symbol),:root[data-theme="dark"] .student-empty p,:root[data-theme="dark"] .student-lesson-card>div span,:root[data-theme="dark"] .student-task-copy small,:root[data-theme="dark"] .admin-action small{color:var(--muted)}
+:root[data-theme="dark"] .student-progress-card{background:linear-gradient(120deg,#173b2d,#245b40)}:root[data-theme="dark"] .test-celebration{background:linear-gradient(155deg,#192820,#203b30)}
+@media(min-width:600px){.student-welcome{padding:30px 28px}.student-quick-grid{gap:13px}.student-quick-card{min-height:145px;padding:17px}.admin-action-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.student-welcome{padding:20px 16px}.student-quick-card{min-height:116px;padding:11px}.student-quick-card strong{font-size:13px}.student-quick-card>span:not(.quick-symbol){font-size:10px}}
+@media(prefers-reduced-motion:reduce){.celebration-icon{animation:none}.student-quick-card,.admin-action{transition:none}}

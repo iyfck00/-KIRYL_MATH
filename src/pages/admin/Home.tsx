@@ -28,8 +28,8 @@ export default function AdminHome() {
     <section className="welcome">
       <div className="welcome-copy">
         <span className="eyebrow">ВАШЕ ПРОСТРАНСТВО ПРЕПОДАВАТЕЛЯ</span>
-        <h1>Добро пожаловать,<br />Кирилл!</h1>
-        <p>Математика. Просто. Эффективно.</p>
+        <h1>Добро пожаловать!<br />Всё для ваших занятий.</h1>
+        <p>Ученики, занятия и учебные материалы — в одном пространстве.</p>
         <Link className="btn welcome-btn" to="/schedule">Перейти к занятиям <span aria-hidden="true">→</span></Link>
       </div>
       <div className="chalk-art" aria-hidden="true">
@@ -37,6 +37,15 @@ export default function AdminHome() {
         <span className="formula formula-b">∫ x² dx</span>
         <span className="formula formula-c">π</span>
         <svg viewBox="0 0 220 145" role="presentation"><path d="M12 116H202M25 15V116M25 116C53 116 57 28 90 28s40 88 76 88" /><path d="M111 33l70 38-70 31zM111 33v69M111 102l70-31" /><path d="M20 110l12 6-12 6M196 110l8 6-8 6" /></svg>
+      </div>
+    </section>
+    <section className="admin-action-panel">
+      <div className="section-heading"><h2>Быстрые действия</h2><span className="muted">Самое нужное под рукой</span></div>
+      <div className="admin-action-grid">
+        <Link to="/students" className="admin-action"><span>＋</span><b>Ученики</b><small>Список и карточки</small></Link>
+        <Link to="/library" className="admin-action"><span>✎</span><b>Тесты</b><small>Материалы и задания</small></Link>
+        <Link to="/theory" className="admin-action"><span>▤</span><b>Теория</b><small>Папки и доступы</small></Link>
+        <Link to="/schedule" className="admin-action"><span>▦</span><b>Расписание</b><small>Занятия недели</small></Link>
       </div>
     </section>
     <div className="dashboard-grid">
