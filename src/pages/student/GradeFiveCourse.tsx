@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Btn } from "../../components/ui";
+import { supabase } from "../../lib/supabase";
 
 type Lesson = { id:string; part:number; paragraph:number; chapter:string; title:string; explain:string; rule:string; example:string };
 const lessons: Lesson[] = [
@@ -118,7 +119,7 @@ const lessons: Lesson[] = [
     "part": 1,
     "paragraph": 12,
     "chapter": "Натуральные числа",
-    "title": "Делители числа. Кратные числа. Наибольший общий делитель",
+    "title": "Делители числа. Кратные числа. Наибольший общий делитель и наименьшее общее кратное",
     "explain": "Делитель числа делит его без остатка. Кратное числа получается умножением этого числа на натуральное число. Общие делители двух чисел — делители каждого из них.",
     "rule": "Наибольший общий делитель (НОД) — самый большой общий делитель. Чтобы найти его, выпиши делители обоих чисел и выбери наибольший общий.",
     "example": "Делители 12: 1, 2, 3, 4, 6, 12. Делители 18: 1, 2, 3, 6, 9, 18. НОД(12,18)=6."
@@ -318,7 +319,7 @@ const lessons: Lesson[] = [
     "part": 2,
     "paragraph": 12,
     "chapter": "Обыкновенные дроби и геометрия",
-    "title": "Ломаная. Многоугольник.",
+    "title": "Ломаная. Многоугольник. Периметр многоугольника",
     "explain": "Ломаная состоит из последовательно соединённых отрезков — звеньев. Многоугольник — простая замкнутая ломаная вместе с её внутренней областью.",
     "rule": "Периметр многоугольника — сумма длин всех его сторон. Вершины и стороны называют последовательно, не пропуская звенья.",
     "example": "У треугольника со сторонами 4 см, 5 см и 6 см периметр P=4+5+6=15 см."
@@ -338,7 +339,7 @@ const lessons: Lesson[] = [
     "part": 2,
     "paragraph": 14,
     "chapter": "Обыкновенные дроби и геометрия",
-    "title": "Площадь прямоугольного треугольника",
+    "title": "Площадь прямоугольного треугольника и некоторых видов многоугольников",
     "explain": "Прямоугольный треугольник имеет прямой угол. Его катеты образуют этот угол; гипотенуза лежит напротив него.",
     "rule": "Площадь прямоугольного треугольника равна половине произведения катетов: S=(a·b):2. Это половина прямоугольника с такими же сторонами.",
     "example": "Катеты 6 см и 4 см: S=(6·4):2=12 см²."
@@ -378,7 +379,7 @@ const lessons: Lesson[] = [
     "part": 2,
     "paragraph": 18,
     "chapter": "Обыкновенные дроби и геометрия",
-    "title": "Объём. Единицы измерения объёма",
+    "title": "Объём. Единицы измерения объёма. Объём прямоугольного параллелепипеда",
     "explain": "Объём показывает, сколько пространства занимает тело. Единица объёма — куб с единичным ребром.",
     "rule": "Объём прямоугольного параллелепипеда V=a·b·c. 1 см³ — объём куба с ребром 1 см; 1 дм³=1000 см³; 1 м³=1000 дм³.",
     "example": "Коробка 5 см × 3 см × 2 см: V=5·3·2=30 см³."
@@ -396,9 +397,40 @@ function MiniVisual({ lesson }: { lesson: Lesson }) {
 
 export default function GradeFiveCourse() {
  const [selected,setSelected]=useState<Lesson|null>(null);
+ const [allowedIds,setAllowedIds]=useState<string[]|null>(null);
+ const [accessError,setAccessError]=useState("");
+ useEffect(()=>{
+  let alive=true;
+  (async()=>{
+   try {
+    const {data: folders,error}=await supabase.from("theory_folders").select("id,parent_id,name");
+    if(error) throw error;
+    const all=(folders??[]) as {id:string;parent_id:string|null;name:string}[];
+    const root=all.find(f=>f.name.trim().toLocaleLowerCase("ru")==="5 класс" && f.parent_id===null);
+    if(!root){if(alive)setAllowedIds([]);return;}
+    const chapters=all.filter(f=>f.parent_id===root.id);
+    const topicFolders=all.filter(f=>chapters.some(c=>c.id===f.parent_id));
+    const checks=await Promise.all(topicFolders.map(async folder=>{
+     const {data,error}=await supabase.rpc("student_can_access_theory_folder",{p_folder:folder.id});
+     if(error) throw error;
+     return data ? folder.name : null;
+    }));
+    const granted=new Set(checks.filter((x):x is string=>Boolean(x)));
+    const ids=lessons.filter(lesson=>granted.has(`§ ${lesson.paragraph}. ${lesson.title}`)).map(lesson=>lesson.id);
+    if(alive)setAllowedIds(ids);
+   } catch(e){if(alive){setAllowedIds([]);setAccessError(e instanceof Error?e.message:"Не удалось проверить доступ к курсу.");}}
+  })();
+  return ()=>{alive=false;};
+ },[]);
  const [done,setDone]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("g5-lessons-done")||"[]")}catch{return []}});
- const chapters=useMemo(()=>[{name:"Натуральные числа",items:lessons.slice(0,14)},{name:"Выражения. Уравнения",items:lessons.slice(14,20)},{name:"Обыкновенные дроби и геометрия",items:lessons.slice(20)}],[ ]);
+ const visibleLessons=useMemo(()=>allowedIds===null?[]:lessons.filter(lesson=>allowedIds.includes(lesson.id)),[allowedIds]);
+ const chapters=useMemo(()=>[
+  {name:"Глава 1. Натуральные числа",items:visibleLessons.filter(x=>x.part===1&&x.paragraph<=14)},
+  {name:"Глава 2. Выражения. Уравнения",items:visibleLessons.filter(x=>x.part===1&&x.paragraph>=15)},
+  {name:"Глава 3. Обыкновенные дроби",items:visibleLessons.filter(x=>x.part===2)},
+ ],[visibleLessons]);
  function toggleDone(id:string){const next=done.includes(id)?done.filter(x=>x!==id):[...done,id];setDone(next);localStorage.setItem("g5-lessons-done",JSON.stringify(next));}
- if(selected) return <section className="g5-course"><button className="g5-back" onClick={()=>setSelected(null)}>← Все темы 5 класса</button><div className="g5-lesson-hero"><span>5 КЛАСС · ЧАСТЬ {selected.part} · § {selected.paragraph}</span><h2>{selected.title}</h2><p>{selected.chapter}</p></div><MiniVisual lesson={selected}/><article className="g5-lesson-block"><h3>📖 Разберёмся в теме</h3><p>{selected.explain}</p></article><article className="g5-lesson-block g5-rule"><h3>⭐ Главное правило</h3><p>{selected.rule}</p></article><article className="g5-lesson-block g5-example"><h3>✏️ Пример с решением</h3><p>{selected.example}</p></article><article className="g5-lesson-block g5-tip"><h3>🧠 Проверь себя</h3><p>Попробуй своими словами объяснить правило, а затем придумай похожий пример и реши его. После решения обязательно проверь ответ обратным действием или подстановкой.</p></article><Btn primary onClick={()=>toggleDone(selected.id)}>{done.includes(selected.id)?"✓ Тема изучена — отметить снова":"Отметить тему изученной"}</Btn><div className="g5-lesson-nav">{lessons[lessons.indexOf(selected)-1]&&<Btn onClick={()=>setSelected(lessons[lessons.indexOf(selected)-1])}>← Предыдущая</Btn>}{lessons[lessons.indexOf(selected)+1]&&<Btn onClick={()=>setSelected(lessons[lessons.indexOf(selected)+1])}>Следующая →</Btn>}</div></section>;
- return <section className="g5-course"><div className="g5-course-hero"><span>ИНТЕРАКТИВНЫЙ КУРС</span><h2>Математика · 5 класс</h2><p>Теория, наглядные схемы и разобранные примеры по темам двух частей учебника.</p><div className="g5-progress"><i style={{width:`${done.length/lessons.length*100}%`}}/></div><small>{done.length} из {lessons.length} тем изучено</small></div>{chapters.map((chapter,idx)=><div className="g5-chapter" key={chapter.name}><h3><span>{["🔢","🧩","🍰"][idx]}</span>{chapter.name}</h3>{chapter.items.map(lesson=><button className="g5-topic" key={lesson.id} onClick={()=>setSelected(lesson)}><span className="g5-topic-number">§ {lesson.paragraph}</span><span className="g5-topic-title">{lesson.title}<small>Часть {lesson.part}</small></span><span className={done.includes(lesson.id)?"g5-check is-done":"g5-check"}>{done.includes(lesson.id)?"✓":"›"}</span></button>)}</div>)}<p className="g5-source-note">Структура тем следует учебным пособиям В. Д. Герасимова, О. Н. Пирютко и А. П. Лобанова для 5 класса. Объяснения и примеры адаптированы для самостоятельного изучения.</p></section>;
+ if(allowedIds===null) return <section className="g5-course"><p className="muted">Проверяем доступ к учебным темам…</p></section>;
+ if(selected) return <section className="g5-course"><button className="g5-back" onClick={()=>setSelected(null)}>← Все темы 5 класса</button><div className="g5-lesson-hero"><span>5 КЛАСС · ЧАСТЬ {selected.part} · § {selected.paragraph}</span><h2>{selected.title}</h2><p>{selected.chapter}</p></div><MiniVisual lesson={selected}/><article className="g5-lesson-block"><h3>📖 Разберёмся в теме</h3><p>{selected.explain}</p></article><article className="g5-lesson-block g5-rule"><h3>⭐ Главное правило</h3><p>{selected.rule}</p></article><article className="g5-lesson-block g5-example"><h3>✏️ Пример с решением</h3><p>{selected.example}</p></article><article className="g5-lesson-block g5-tip"><h3>🧠 Проверь себя</h3><p>Попробуй своими словами объяснить правило, а затем придумай похожий пример и реши его. После решения обязательно проверь ответ обратным действием или подстановкой.</p></article><Btn primary onClick={()=>toggleDone(selected.id)}>{done.includes(selected.id)?"✓ Тема изучена — отметить снова":"Отметить тему изученной"}</Btn><div className="g5-lesson-nav">{visibleLessons[visibleLessons.findIndex(x=>x.id===selected.id)-1]&&<Btn onClick={()=>setSelected(visibleLessons[visibleLessons.findIndex(x=>x.id===selected.id)-1])}>← Предыдущая</Btn>}{visibleLessons[visibleLessons.findIndex(x=>x.id===selected.id)+1]&&<Btn onClick={()=>setSelected(visibleLessons[visibleLessons.findIndex(x=>x.id===selected.id)+1])}>Следующая →</Btn>}</div></section>;
+ return <section className="g5-course"><div className="g5-course-hero"><span>ИНТЕРАКТИВНЫЙ КУРС</span><h2>Математика · 5 класс</h2><p>Теория, наглядные схемы и разобранные примеры по темам двух частей учебника.</p><div className="g5-progress"><i style={{width:`${visibleLessons.length?visibleLessons.filter(x=>done.includes(x.id)).length/visibleLessons.length*100:0}%`}}/></div><small>{visibleLessons.filter(x=>done.includes(x.id)).length} из {visibleLessons.length} доступных тем изучено</small></div>{chapters.map((chapter,idx)=><div className="g5-chapter" key={chapter.name}><h3><span>{["🔢","🧩","🍰"][idx]}</span>{chapter.name}</h3>{chapter.items.map(lesson=><button className="g5-topic" key={lesson.id} onClick={()=>setSelected(lesson)}><span className="g5-topic-number">§ {lesson.paragraph}</span><span className="g5-topic-title">{lesson.title}<small>Часть {lesson.part}</small></span><span className={done.includes(lesson.id)?"g5-check is-done":"g5-check"}>{done.includes(lesson.id)?"✓":"›"}</span></button>)}</div>)}{accessError&&<p className="muted">{accessError}</p>}{visibleLessons.length===0&&<p className="g5-source-note">Преподаватель пока не открыл доступ к темам курса. Попроси его выдать разрешение в папке «Теория / 5 класс».</p>}<p className="g5-source-note">Структура тем следует учебным пособиям В. Д. Герасимова, О. Н. Пирютко и А. П. Лобанова для 5 класса. Объяснения и примеры адаптированы для самостоятельного изучения.</p></section>;
 }

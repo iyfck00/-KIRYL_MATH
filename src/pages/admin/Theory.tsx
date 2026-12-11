@@ -19,7 +19,8 @@ const MIME_BY_EXT: Record<string, string> = {
 };
 const formatSize = (n: number) => n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} КБ` : `${(n / 1024 / 1024).toFixed(1)} МБ`;
 const sorted = (items: Folder[]) => [...items].sort((a, b) => {
-  const an = Number.parseInt(a.name, 10), bn = Number.parseInt(b.name, 10);
+  const numberOf = (name: string) => Number(name.match(/^(?:§\s*)?(\d+)/)?.[1] ?? NaN);
+  const an = numberOf(a.name), bn = numberOf(b.name);
   return Number.isFinite(an) && Number.isFinite(bn) ? an - bn : a.name.localeCompare(b.name, "ru");
 });
 
@@ -118,7 +119,7 @@ export default function AdminTheory() {
 
   return <>
     <h1>Теория</h1>
-    <p className="muted">Создавайте тематические папки, добавляйте учебные файлы и выдавайте доступ каждому ученику отдельно. Разрешение на папку автоматически распространяется на все её вложения.</p>
+    <p className="muted">Курс 5-го класса организован по главам и параграфам двух частей учебного пособия. Откройте главу или параграф, чтобы выдать доступ конкретному ученику. Разрешение на папку автоматически распространяется на все её вложения.</p>
     <div className="row">
       <Btn primary onClick={() => setDialog("folder")}>{current ? "+ Вложенная папка" : "+ Новая папка"}</Btn>
       <label className="btn" style={{ display: "inline-flex", alignItems: "center", margin: 0, color: "var(--forest)", opacity: current ? 1 : .5 }}>
