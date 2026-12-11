@@ -43,6 +43,7 @@ export default function StudentHome() {
             <Link to="/theory" className="student-quick-card quick-theory"><span className="quick-symbol">▤</span><strong>Теория</strong><span>Правила и материалы</span><b>→</b></Link>
             <Link to="/schedule" className="student-quick-card quick-schedule"><span className="quick-symbol">▦</span><strong>Расписание</strong><span>{lessons.length ? `${lessons.length} занятия сегодня` : 'Планируй неделю'}</span><b>→</b></Link>
             <Link to="/results" className="student-quick-card quick-results"><span className="quick-symbol">★</span><strong>Результаты</strong><span>{attempts.length ? `${attempts.length} тестов пройдено` : 'Твои достижения'}</span><b>→</b></Link>
+            <Link to="/finance" className="student-quick-card quick-finance"><span className="quick-symbol">₽</span><strong>Финансы</strong><span>Оплаты и история занятий</span><b>→</b></Link>
           </section>
 
           <div className="student-section-title"><div><span className="student-kicker">ТВОЙ ПЛАН</span><h2>Ближайшие занятия</h2></div><Link to="/schedule" className="student-text-link">Все →</Link></div>

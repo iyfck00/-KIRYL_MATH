@@ -10,6 +10,7 @@ const formatSize = (n: number) => n < 1024 * 1024 ? `${Math.max(1, Math.round(n 
 
 export default function StudentTheory() {
   const [current, setCurrent] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const act = useAction();
   const s = useAsync(async () => {
     const [folders, files] = await Promise.all([
@@ -39,8 +40,16 @@ export default function StudentTheory() {
       while (node) { chain.unshift(node); node = node.parent_id ? map.get(node.parent_id) : undefined; }
       const children = folders.filter((f) => f.parent_id === current).sort((a, b) => a.name.localeCompare(b.name, "ru"));
       const currentFiles = files.filter((f) => f.folder_id === current);
+      const normalizedSearch = search.trim().toLocaleLowerCase("ru");
+      const searchResults = normalizedSearch ? files.filter((f) => `${f.title} ${f.file_name}`.toLocaleLowerCase("ru").includes(normalizedSearch)) : [];
+      const folderPath = (folderId: string) => { const parts: string[] = []; let f = map.get(folderId); while (f) { parts.unshift(f.name); f = f.parent_id ? map.get(f.parent_id) : undefined; } return parts.join(" / "); };
       return <>
-        <div className="theory-breadcrumb">
+        <label className="theory-search">Поиск по доступным материалам<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Название или имя файла" /></label>
+        {normalizedSearch ? <div className="theory-search-results">{searchResults.map((file) => <div className="card theory-file" key={file.id}>
+          <span className="theory-file-icon">{file.mime_type === "application/pdf" ? "📕" : file.mime_type.startsWith("image/") ? "🖼️" : "📄"}</span>
+          <div className="theory-file-copy"><b>{file.title}</b><span className="muted">{folderPath(file.folder_id)} · {file.file_name}</span></div>
+          <Btn primary onClick={() => void openFile(file)} disabled={act.busy}>Открыть</Btn>
+        </div>)}{!searchResults.length && <Empty>По запросу ничего не найдено.</Empty>}</div> : <><div className="theory-breadcrumb">
           <button onClick={() => setCurrent(null)}>Теория</button>
           {chain.map((f) => <span key={f.id}> / <button onClick={() => setCurrent(f.id)}>{f.name}</button></span>)}
         </div>
@@ -53,7 +62,7 @@ export default function StudentTheory() {
           <Btn primary onClick={() => void openFile(file)} disabled={act.busy}>Открыть</Btn>
         </div>)}
         {!children.length && !currentFiles.length && <Empty>{current ? "В этой категории пока нет материалов." : "Пока нет доступных материалов. Когда преподаватель откроет доступ, папки появятся здесь."}</Empty>}
-      </>;
+        </>}</>;
     })()}
     <ErrorBox msg={act.error} />
   </>;

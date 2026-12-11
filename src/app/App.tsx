@@ -13,6 +13,7 @@ import Finance from "../pages/admin/Finance";
 import AdminSettings from "../pages/admin/Settings";
 import StudentHome from "../pages/student/Home";
 import StudentSchedule from "../pages/student/Schedule";
+import StudentFinance from "../pages/student/Finance";
 import Tasks from "../pages/student/Tasks";
 import TestRun from "../pages/student/TestRun";
 import Results from "../pages/student/Results";
@@ -23,7 +24,7 @@ const ADMIN_NAV: [string, string, string][] = [
   ["/", "Главная", "⌂"], ["/library", "Библиотека", "▤"], ["/theory", "Теория", "▧"], ["/schedule", "Расписание", "▦"], ["/settings", "Настройки", "⚙"],
 ];
 const STUDENT_NAV: [string, string, string][] = [
-  ["/", "Главная", "⌂"], ["/schedule", "Расписание", "▦"], ["/tasks", "Задания", "✓"], ["/theory", "Теория", "▧"], ["/settings", "Настройки", "⚙"],
+  ["/", "Главная", "⌂"], ["/schedule", "Расписание", "▦"], ["/tasks", "Задания", "✓"], ["/theory", "Теория", "▧"], ["/finance", "Финансы", "₽"], ["/settings", "Настройки", "⚙"],
 ];
 
 function BackControl() {
@@ -59,7 +60,7 @@ function Shell() {
         ) : (
           <div className="page-transition" key={location.pathname}><Routes>
             <Route path="/" element={<StudentHome />} /><Route path="/schedule" element={<StudentSchedule />} /><Route path="/tasks" element={<Tasks />} />
-            <Route path="/task/:id" element={<TestRun />} /><Route path="/theory" element={<StudentTheory />} /><Route path="/results" element={<Results />} /><Route path="/results/:id" element={<Results />} />
+            <Route path="/task/:id" element={<TestRun />} /><Route path="/theory" element={<StudentTheory />} /><Route path="/finance" element={<StudentFinance />} /><Route path="/results" element={<Results />} /><Route path="/results/:id" element={<Results />} />
             <Route path="/settings" element={<StudentSettings />} /><Route path="*" element={<Navigate to="/" />} />
           </Routes></div>
         )}

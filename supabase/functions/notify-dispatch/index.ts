@@ -13,6 +13,8 @@ Deno.serve(async (req) => {
   const tz = s?.timezone ?? "Europe/Minsk";
   const { error: enqueueError } = await db.rpc("enqueue_lesson_reminders");
   if (enqueueError) return json({ error: "enqueue_failed" }, 500);
+  const { error: theoryError } = await db.rpc("enqueue_theory_notifications");
+  if (theoryError) return json({ error: "theory_enqueue_failed" }, 500);
   let sent = 0, failed = 0;
   for (let round = 0; round < 5; round++) {
     const { data: jobs, error: claimError } = await db.rpc("claim_notification_jobs", { p_limit: 20 });
@@ -21,7 +23,9 @@ Deno.serve(async (req) => {
     for (const j of jobs as { job_id: string; kind: string; payload: Record<string, string>; telegram_id: number }[]) {
       const text = j.kind === "lesson_reminder"
         ? `Напоминание: сегодня в ${fmt(j.payload.starts_at, tz, { hour: "2-digit", minute: "2-digit" })} занятие по математике.`
-        : `Тебе назначен новый тест «${j.payload.title}». Выполнить до ${fmt(j.payload.due_at, tz, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`;
+        : j.kind === "new_test"
+          ? `Тебе назначен новый тест «${j.payload.title}». Выполнить до ${fmt(j.payload.due_at, tz, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.`
+          : `В библиотеке теории появился новый материал: «${j.payload.title}». Открой раздел «Теория» в приложении.`;
       let ok = false, retry = true, err = "";
       try {
         const r = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: j.telegram_id, text }) });
