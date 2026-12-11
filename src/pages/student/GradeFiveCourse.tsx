@@ -395,6 +395,44 @@ function MiniVisual({ lesson }: { lesson: Lesson }) {
  return <div className="g5-visual g5-symbol" aria-hidden="true"><span>{lesson.part===1 ? "∑" : "½"}</span><small>Математика становится понятнее, когда разбита на шаги</small></div>;
 }
 
+
+/**
+ * Показывает встроенный учебный материал непосредственно в папке параграфа
+ * файловой библиотеки. Доступ к папке уже отфильтрован RLS Supabase.
+ */
+export function getGradeFiveLessonForFolder(folderName: string): Lesson | undefined {
+ return lessons.find((item) => folderName.trim() === `§ ${item.paragraph}. ${item.title}`);
+}
+
+export function GradeFiveFolderContent({ folderName }: { folderName: string }) {
+ const lesson = getGradeFiveLessonForFolder(folderName);
+ if (!lesson) return null;
+ return <section className="g5-course g5-folder-content" aria-label={`Теория: ${lesson.title}`}>
+  <div className="g5-lesson-hero">
+   <span>МАТЕМАТИКА · 5 КЛАСС · ЧАСТЬ {lesson.part} · § {lesson.paragraph}</span>
+   <h2>{lesson.title}</h2>
+   <p>{lesson.chapter}</p>
+  </div>
+  <MiniVisual lesson={lesson}/>
+  <article className="g5-lesson-block">
+   <h3>📖 Разберёмся в теме</h3>
+   <p>{lesson.explain}</p>
+  </article>
+  <article className="g5-lesson-block g5-rule">
+   <h3>⭐ Главное правило</h3>
+   <p>{lesson.rule}</p>
+  </article>
+  <article className="g5-lesson-block g5-example">
+   <h3>✏️ Пример с решением</h3>
+   <p>{lesson.example}</p>
+  </article>
+  <article className="g5-lesson-block g5-tip">
+   <h3>🧠 Проверь себя</h3>
+   <p>Попробуй своими словами объяснить правило, а затем придумай похожий пример и реши его. После решения проверь ответ обратным действием или подстановкой.</p>
+  </article>
+ </section>;
+}
+
 export default function GradeFiveCourse() {
  const [selected,setSelected]=useState<Lesson|null>(null);
  const [allowedIds,setAllowedIds]=useState<string[]|null>(null);
