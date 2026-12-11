@@ -5,3 +5,6 @@ verify_jwt = false   # защищён секретом CRON_SECRET, вызыва
 
 [functions.telegram-auth]
 verify_jwt = false # Telegram initData проверяется внутри функции
+
+[functions.delete-student]
+verify_jwt = true # JWT обязателен; роль admin дополнительно проверяется внутри функции

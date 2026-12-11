@@ -14,21 +14,22 @@ export default function AdminHome() {
   const s = useAsync(async () => {
     const today = localDate(new Date(), tz);
     const range = dayRangeUtc(today, tz);
-    const [next, students, pending, recent] = await Promise.all([
+    const [next, students, pending, recent, settings] = await Promise.all([
       q<Les[]>(supabase.from("lessons").select("id,starts_at,ends_at,students(first_name,last_name)").eq("status", "scheduled").is("conducted_at", null).gte("starts_at", range.from.toISOString()).lt("starts_at", range.to.toISOString()).order("starts_at")),
       supabase.from("students").select("id", { count: "exact", head: true }).eq("active", true),
       supabase.from("test_assignments").select("id", { count: "exact", head: true }).eq("status", "assigned"),
       q<Att[]>(supabase.from("test_attempts").select("correct,total,finished_at,test_assignments(students(first_name,last_name),tests(title))").order("finished_at", { ascending: false }).limit(5)),
+      q<{ teacher_name: string | null }>(supabase.from("app_settings").select("teacher_name").eq("id", 1).single()),
     ]);
     if (students.error) throw students.error;
     if (pending.error) throw pending.error;
-    return { next, students: students.count ?? 0, pending: pending.count ?? 0, recent };
+    return { next, students: students.count ?? 0, pending: pending.count ?? 0, recent, teacherName: settings.teacher_name || "Преподаватель" };
   }, [tz]);
   return <Async s={s}>{(d) => <>
     <section className="welcome">
       <div className="welcome-copy">
         <span className="eyebrow">ВАШЕ ПРОСТРАНСТВО ПРЕПОДАВАТЕЛЯ</span>
-        <h1>Добро пожаловать!<br />Всё для ваших занятий.</h1>
+        <h1>Добро пожаловать, {d.teacherName}!<br />Всё для ваших занятий.</h1>
         <p>Ученики, занятия и учебные материалы — в одном пространстве.</p>
         <Link className="btn welcome-btn" to="/schedule">Перейти к занятиям <span aria-hidden="true">→</span></Link>
       </div>

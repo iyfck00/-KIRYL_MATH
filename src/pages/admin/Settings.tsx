@@ -32,6 +32,15 @@ export default function Settings() {
   const [msg, setMsg] = useState<string | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const [downloadName, setDownloadName] = useState("kiryl-math-backup.zip");
+  const [teacherName, setTeacherName] = useState("Преподаватель");
+  const [profileLoading, setProfileLoading] = useState(true);
+  useEffect(() => {
+    let live = true;
+    void supabase.from("app_settings").select("teacher_name").eq("id", 1).single().then(({ data }) => {
+      if (live) { setTeacherName(data?.teacher_name || "Преподаватель"); setProfileLoading(false); }
+    });
+    return () => { live = false; };
+  }, []);
 
   const zones = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf?.("timeZone") ?? [tz];
 
@@ -77,6 +86,11 @@ export default function Settings() {
   return (
     <>
       <h1>Настройки</h1>
+      <h2>Профиль преподавателя</h2>
+      <div className="card">
+        <label>Имя для приветствия в кабинете<input value={teacherName} onChange={(e) => setTeacherName(e.target.value)} maxLength={80} /></label>
+        <Btn disabled={act.busy || profileLoading || teacherName.trim().length < 2} onClick={() => void act.run(() => rpc("save_teacher_name", { p_name: teacherName }))}>Сохранить имя</Btn>
+      </div>
       <h2>Внешний вид</h2>
       <div className="card">
         <span className="muted">Выбери оформление приложения на этом устройстве.</span>

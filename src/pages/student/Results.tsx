@@ -29,7 +29,7 @@ function Detail({ id }: { id: string }) {
             const name = (ids: string[] | string | null | undefined) => (Array.isArray(ids) ? ids.map((x) => qu.options?.find((o) => o.id === x)?.text ?? x).join(", ") : ids ?? "—") || "—";
             return (
               <div className="card" key={it.id}><b>{qu.text}</b><Tag tone={it.ok ? "green" : "red"}>{it.ok ? "Верно" : "Неверно"}</Tag>
-                <span>Твой ответ: {name(it.my)}</span>{!it.ok && <span>Правильный ответ: {it.key?.type === "number" ? it.key.value : name(it.key?.correct)}</span>}</div>
+                <span>Твой ответ: {name(it.my)}</span>{!it.ok && <span>Правильный ответ: {it.key?.type === "number" ? it.key.value : it.key?.type === "short_text" ? (it.key.accepted ?? []).join(" / ") : name(it.key?.correct)}</span>}</div>
             );
           })}
         </>

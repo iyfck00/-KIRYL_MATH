@@ -27,6 +27,8 @@ export default function AdminTheory() {
   const [current, setCurrent] = useState<string | null>(null);
   const [dialog, setDialog] = useState<"folder" | null>(null);
   const [folderName, setFolderName] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<"newest" | "title" | "size">("newest");
   const act = useAction();
   const s = useAsync(async () => {
     const [folders, files, students, access] = await Promise.all([
@@ -125,6 +127,10 @@ export default function AdminTheory() {
     </div>
     {!current && <p className="muted">Создайте корневую папку. Чтобы загрузить файл или добавить вложенную категорию, сначала откройте папку.</p>}
     <ErrorBox msg={act.error} />
+    <div className="row theory-tools">
+      <label className="grow">Поиск по всем папкам<input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Название или имя файла" /></label>
+      <label>Сортировка<select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="newest">Сначала новые</option><option value="title">По названию</option><option value="size">По размеру</option></select></label>
+    </div>
     <div className="theory-breadcrumb">
       <button onClick={() => setCurrent(null)}>Теория</button>
       {s.data?.folders && (() => {
@@ -136,27 +142,53 @@ export default function AdminTheory() {
     </div>
     {s.loading && !s.data ? <p className="muted">Загрузка…</p> : s.error ? <ErrorBox msg={s.error} /> : s.data && (() => {
       const { folders, files, students, access } = s.data;
-      const children = sorted(folders.filter((f) => f.parent_id === current));
-      const currentFiles = files.filter((f) => f.folder_id === current);
       const map = new Map(folders.map((f) => [f.id, f]));
+      const children = sorted(folders.filter((f) => f.parent_id === current));
+      const needle = search.trim().toLocaleLowerCase("ru");
+      const folderPath = (folderId: string) => {
+        const chain: Folder[] = []; let node = map.get(folderId);
+        while (node) { chain.unshift(node); node = node.parent_id ? map.get(node.parent_id) : undefined; }
+        return chain.map((x) => x.name).join(" / ");
+      };
+      const currentFiles = files.filter((f) => needle
+        ? `${f.title} ${f.file_name} ${folderPath(f.folder_id)}`.toLocaleLowerCase("ru").includes(needle)
+        : f.folder_id === current)
+        .sort((a, b) => sort === "title" ? a.title.localeCompare(b.title, "ru") : sort === "size" ? b.size_bytes - a.size_bytes : b.created_at.localeCompare(a.created_at));
       const ancestors: Folder[] = []; let p = current ? map.get(current) : undefined;
       while (p) { ancestors.unshift(p); p = p.parent_id ? map.get(p.parent_id) : undefined; }
       const parentGrant = (studentId: string) => [...ancestors].reverse().find((f) => f.id !== current && access.some((a) => a.student_id === studentId && a.folder_id === f.id));
       return <>
-        {children.map((f) => {
+        {!needle && children.map((f) => {
           const hasChildren = folders.some((x) => x.parent_id === f.id);
           const hasFiles = files.some((x) => x.folder_id === f.id);
+          const isDescendant = (candidateId: string) => {
+            let node = map.get(candidateId);
+            while (node?.parent_id) { if (node.parent_id === f.id) return true; node = map.get(node.parent_id); }
+            return false;
+          };
           return <div className="card theory-folder" key={f.id}>
             <button className="theory-folder-open" onClick={() => setCurrent(f.id)}><span>📁</span><b>{f.name}</b><span>›</span></button>
-            <div className="row"><Btn onClick={() => void deleteFolder(f, hasChildren, hasFiles)}>Удалить пустую папку</Btn></div>
+            <div className="row theory-file-actions">
+              <Btn onClick={() => { const name = window.prompt("Новое название папки", f.name)?.trim(); if (name && name !== f.name) void act.run(async () => { const { error } = await supabase.from("theory_folders").update({ name }).eq("id", f.id); if (error) throw error; s.reload(); }); }}>Переименовать</Btn>
+              <label>Переместить<select aria-label={`Переместить папку ${f.name}`} value={f.parent_id ?? ""} onChange={(e) => { const parent_id = e.target.value || null; void act.run(async () => { const { error } = await supabase.from("theory_folders").update({ parent_id }).eq("id", f.id); if (error) throw error; s.reload(); }); }}>
+                <option value="">Корень</option>{folders.filter((x) => x.id !== f.id && !isDescendant(x.id)).map((x) => <option key={x.id} value={x.id}>{folderPath(x.id)}</option>)}
+              </select></label>
+              <Btn onClick={() => void deleteFolder(f, hasChildren, hasFiles)}>Удалить пустую папку</Btn>
+            </div>
           </div>;
         })}
         {currentFiles.map((f) => <div className="card theory-file" key={f.id}>
           <span className="theory-file-icon">{f.mime_type === "application/pdf" ? "📕" : f.mime_type.startsWith("image/") ? "🖼️" : "📄"}</span>
-          <div className="theory-file-copy"><b>{f.title}</b><span className="muted">{f.file_name} · {formatSize(f.size_bytes)}</span></div>
-          <Btn onClick={() => void deleteFile(f)}>Удалить</Btn>
+          <div className="theory-file-copy"><b>{f.title}</b><span className="muted">{f.file_name} · {formatSize(f.size_bytes)}{needle ? ` · ${folderPath(f.folder_id)}` : ""}</span></div>
+          <div className="row theory-file-actions">
+            <Btn onClick={() => { const title = window.prompt("Новое название материала", f.title)?.trim(); if (title && title !== f.title) void act.run(async () => { const { error } = await supabase.from("theory_files").update({ title }).eq("id", f.id); if (error) throw error; s.reload(); }); }}>Переименовать</Btn>
+            <select aria-label={`Переместить ${f.title}`} value={f.folder_id} onChange={(e) => { const folder = e.target.value; if (folder && folder !== f.folder_id) void act.run(async () => { const { error } = await supabase.from("theory_files").update({ folder_id: folder }).eq("id", f.id); if (error) throw error; s.reload(); }); }}>
+              {folders.map((folder) => <option key={folder.id} value={folder.id}>{folderPath(folder.id)}</option>)}
+            </select>
+            <Btn onClick={() => void deleteFile(f)}>Удалить</Btn>
+          </div>
         </div>)}
-        {!children.length && !currentFiles.length && <Empty>{current ? "В этой папке пока нет материалов. Можно создать вложенную папку или загрузить файл." : "Пока нет папок. Создайте первую папку в разделе «Теория»."}</Empty>}
+        {!currentFiles.length && (needle || !children.length) && <Empty>{needle ? "По вашему запросу ничего не найдено." : current ? "В этой папке пока нет материалов. Можно создать вложенную папку или загрузить файл." : "Пока нет папок. Создайте первую папку в разделе «Теория»."}</Empty>}
         {current && <>
           <h2>Доступ учеников</h2>
           <p className="muted">Разрешение на эту папку открывает все вложенные папки и материалы, включая добавленные позже.</p>

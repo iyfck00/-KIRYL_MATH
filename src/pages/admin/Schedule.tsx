@@ -14,6 +14,12 @@ const ACTION_LABEL: Record<Action, string> = { conduct: "Провести", cond
 
 function LessonCard({ l, tz, onChange }: { l: L; tz: string; onChange: () => void }) {
   const act = useAction();
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const moveDate = localDate(l.starts_at, tz);
+  const moveStart = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(l.starts_at));
+  const moveEnd = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(l.ends_at));
   const lb = lessonLabel({ status: l.status, conducted: !!l.conducted_at, paid: !!one(l.lesson_finance)?.paid_at });
   const st = one(l.students);
   const view = { status: l.status, conducted: !!l.conducted_at, paid: !!one(l.lesson_finance)?.paid_at };
@@ -31,9 +37,26 @@ function LessonCard({ l, tz, onChange }: { l: L; tz: string; onChange: () => voi
           if (message && !window.confirm(message)) return;
           run(() => rpc("set_lesson_state", { p_lesson: l.id, p_action: a }));
         }}>{ACTION_LABEL[a]}</Btn>)}
+        {view.status === "scheduled" && !view.conducted && <Btn disabled={act.busy} onClick={() => setMoveOpen(true)}>Перенести</Btn>}
         {l.series_id && view.status === "scheduled" && !view.conducted && <Btn disabled={act.busy} onClick={() => { if (window.confirm("Отменить эту серию и все будущие занятия?")) run(() => rpc("cancel_series", { p_series: l.series_id })); }}>Отменить серию</Btn>}
+        {view.status === "cancelled" && <Btn disabled={act.busy} onClick={() => { setDeleteConfirmation(""); setDeleteOpen(true); }}>Удалить отменённое занятие</Btn>}
       </div>
       <ErrorBox msg={act.error} />
+      {deleteOpen && <Modal title="Полное удаление занятия" onClose={() => setDeleteOpen(false)}>
+        <p className="err">Запись занятия и связанная финансовая строка будут удалены навсегда. Действие необратимо.</p>
+        <p>Для подтверждения введи слово <b>УДАЛИТЬ</b>.</p>
+        <label>Подтверждение<input value={deleteConfirmation} onChange={(e) => setDeleteConfirmation(e.target.value)} autoComplete="off" /></label>
+        <ErrorBox msg={act.error} />
+        <Btn primary disabled={act.busy || deleteConfirmation.trim() !== "УДАЛИТЬ"} onClick={() => void act.run(async () => { await rpc("delete_cancelled_lesson", { p_lesson: l.id, p_confirmation: deleteConfirmation.trim() }); setDeleteOpen(false); onChange(); })}>{act.busy ? "Удаляю…" : "Удалить навсегда"}</Btn>
+      </Modal>}
+      {moveOpen && <Modal title="Перенести занятие" onClose={() => setMoveOpen(false)}>
+        <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const d = String(f.get("date")); const a = String(f.get("start")); const b = String(f.get("end")); void act.run(async () => { await rpc("move_lesson", { p_lesson: l.id, p_date: d, p_start: a, p_end: b }); setMoveOpen(false); onChange(); }); }}>
+          <label>Новая дата<input name="date" type="date" defaultValue={moveDate} required /></label>
+          <div className="row"><label className="grow">Начало<input name="start" type="time" defaultValue={moveStart} required /></label><label className="grow">Окончание<input name="end" type="time" defaultValue={moveEnd} required /></label></div>
+          <span className="muted">Время указывается в часовом поясе {tz}. Переносится только это занятие, регулярная серия не меняется.</span>
+          <ErrorBox msg={act.error} /><Btn primary type="submit" disabled={act.busy}>Сохранить перенос</Btn>
+        </form>
+      </Modal>}
     </div>
   );
 }

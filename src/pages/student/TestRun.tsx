@@ -74,7 +74,8 @@ export default function TestRun() {
           <div className="row between"><b>Вопрос {i + 1} из {qs.length}</b><span className="muted">{qs.filter((x) => answered(ans[x.id])).length} с ответом</span></div>
           <div className="bar" role="progressbar" aria-valuenow={i + 1} aria-valuemax={qs.length}><i style={{ width: `${((i + 1) / qs.length) * 100}%` }} /></div>
           <div className="card"><b style={{ whiteSpace: "pre-wrap" }}>{cur.text}</b>
-            {cur.type === "number" ? <label>Ответ (число){cur.unit ? `, ${cur.unit}` : ""}<input inputMode="decimal" value={typeof v === "string" ? v : ""} onChange={(e) => set(e.target.value)} /></label>
+            {cur.type === "number" ? <label>Ответ (число){cur.unit ? `, ${cur.unit}` : ""}<input inputMode="decimal" value={typeof v === "string" ? v : ""} onChange={(e) => set(e.target.value)} />
+              </label> : cur.type === "short_text" ? <label>Краткий ответ<input type="text" maxLength={300} value={typeof v === "string" ? v : ""} onChange={(e) => set(e.target.value)} placeholder="Введи ответ" /></label>
               : cur.options?.map((o) => { const sel = Array.isArray(v) && v.includes(o.id); return (
                 <label key={o.id} className={`opt ${sel ? "sel" : ""}`} style={{ flexDirection: "row", color: "inherit", fontSize: 16 }}>
                   <input type={cur.type === "single" ? "radio" : "checkbox"} name={cur.id} checked={sel} onChange={() => set(cur.type === "single" ? [o.id] : sel ? (v as string[]).filter((x) => x !== o.id) : [...(Array.isArray(v) ? v : []), o.id])} />{o.text}</label>); })}

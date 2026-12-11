@@ -68,3 +68,12 @@ test("формат теста: пример валиден, ключи не по
   const bad = structuredClone(example) as any; bad.questions[0].correct = "zzz"; bad.sourceKey = "X";
   assert.equal(validateTest(bad).length, 2);
 });
+
+test("формат теста: краткий текстовый ответ поддерживает несколько вариантов", () => {
+  const t = { ...example, sourceKey: "short-text-example", questions: [{ id: "q1", type: "short_text", text: "Столица Беларуси?", correct: ["Минск", "минск"] }] };
+  assert.deepEqual(validateTest(t), []);
+  const split = splitForImport(t as any);
+  assert.equal(split.questions[0].type, "short_text");
+  assert.deepEqual(split.keys[0].accepted, ["Минск", "минск"]);
+  assert.ok(!JSON.stringify(split.questions).includes("Минск"));
+});
