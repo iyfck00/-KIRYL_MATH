@@ -3,6 +3,7 @@ import { Btn, Empty, ErrorBox, Modal } from "../../components/ui";
 import { q } from "../../lib/api";
 import { useAction, useAsync } from "../../lib/hooks";
 import { supabase } from "../../lib/supabase";
+import { GradeFiveFolderContent, getGradeFiveLessonForFolder } from "../student/GradeFiveCourse";
 
 type Folder = { id: string; parent_id: string | null; name: string; created_at: string };
 type TheoryFile = { id: string; folder_id: string; title: string; file_name: string; mime_type: string; size_bytes: number; storage_path: string; created_at: string };
@@ -155,6 +156,10 @@ export default function AdminTheory() {
         ? `${f.title} ${f.file_name} ${folderPath(f.folder_id)}`.toLocaleLowerCase("ru").includes(needle)
         : f.folder_id === current)
         .sort((a, b) => sort === "title" ? a.title.localeCompare(b.title, "ru") : sort === "size" ? b.size_bytes - a.size_bytes : b.created_at.localeCompare(a.created_at));
+      // Built-in Grade 5 lesson content is rendered in its matching topic folder,
+      // so teachers can preview the lesson without uploading a separate file.
+      const currentFolderName = !needle && current ? map.get(current)?.name ?? "" : "";
+      const embeddedLesson = currentFolderName ? getGradeFiveLessonForFolder(currentFolderName) : undefined;
       const ancestors: Folder[] = []; let p = current ? map.get(current) : undefined;
       while (p) { ancestors.unshift(p); p = p.parent_id ? map.get(p.parent_id) : undefined; }
       const parentGrant = (studentId: string) => [...ancestors].reverse().find((f) => f.id !== current && access.some((a) => a.student_id === studentId && a.folder_id === f.id));
@@ -189,7 +194,8 @@ export default function AdminTheory() {
             <Btn onClick={() => void deleteFile(f)}>Удалить</Btn>
           </div>
         </div>)}
-        {!currentFiles.length && (needle || !children.length) && <Empty>{needle ? "По вашему запросу ничего не найдено." : current ? "В этой папке пока нет материалов. Можно создать вложенную папку или загрузить файл." : "Пока нет папок. Создайте первую папку в разделе «Теория»."}</Empty>}
+        {embeddedLesson && <GradeFiveFolderContent folderName={currentFolderName} />}
+        {!currentFiles.length && (needle || !children.length) && !embeddedLesson && <Empty>{needle ? "По вашему запросу ничего не найдено." : current ? "В этой папке пока нет материалов. Можно создать вложенную папку или загрузить файл." : "Пока нет папок. Создайте первую папку в разделе «Теория»."}</Empty>}
         {current && <>
           <h2>Доступ учеников</h2>
           <p className="muted">Разрешение на эту папку открывает все вложенные папки и материалы, включая добавленные позже.</p>

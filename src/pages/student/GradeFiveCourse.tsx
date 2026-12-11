@@ -401,7 +401,8 @@ function MiniVisual({ lesson }: { lesson: Lesson }) {
  * файловой библиотеки. Доступ к папке уже отфильтрован RLS Supabase.
  */
 export function getGradeFiveLessonForFolder(folderName: string): Lesson | undefined {
- return lessons.find((item) => folderName.trim() === `§ ${item.paragraph}. ${item.title}`);
+ const folderTitle = folderName.trim().replace(/^§\s*\d+\.\s*/, "").replace(/\s+/g, " ");
+ return lessons.find((item) => item.title.trim().replace(/\s+/g, " ") === folderTitle);
 }
 
 export function GradeFiveFolderContent({ folderName }: { folderName: string }) {
