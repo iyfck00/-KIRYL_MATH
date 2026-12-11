@@ -3,6 +3,7 @@ import { Btn, Empty, ErrorBox } from "../../components/ui";
 import { q } from "../../lib/api";
 import { useAction, useAsync } from "../../lib/hooks";
 import { supabase } from "../../lib/supabase";
+import GradeFiveCourse from "./GradeFiveCourse";
 
 type Folder = { id: string; parent_id: string | null; name: string };
 type TheoryFile = { id: string; folder_id: string; title: string; file_name: string; mime_type: string; size_bytes: number; storage_path: string; created_at: string };
@@ -32,6 +33,7 @@ export default function StudentTheory() {
 
   return <>
     <h1>Теория</h1>
+    <GradeFiveCourse />
     <p className="muted">Здесь находятся учебные материалы, к которым преподаватель открыл тебе доступ.</p>
     {s.loading && !s.data ? <p className="muted">Загрузка…</p> : s.error ? <ErrorBox msg={s.error} /> : s.data && (() => {
       const { folders, files } = s.data;
