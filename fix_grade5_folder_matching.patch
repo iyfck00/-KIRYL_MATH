@@ -1,0 +1,9 @@
+diff --git a/src/pages/student/GradeFiveCourse.tsx b/src/pages/student/GradeFiveCourse.tsx
+--- a/src/pages/student/GradeFiveCourse.tsx
++++ b/src/pages/student/GradeFiveCourse.tsx
+@@ -403,3 +403,4 @@
+ export function getGradeFiveLessonForFolder(folderName: string): Lesson | undefined {
+- return lessons.find((item) => folderName.trim() === `§ ${item.paragraph}. ${item.title}`);
++ const folderTitle = folderName.trim().replace(/^§\s*\d+\.\s*/, "").replace(/\s+/g, " ");
++ return lessons.find((item) => item.title.trim().replace(/\s+/g, " ") === folderTitle);
+ }
