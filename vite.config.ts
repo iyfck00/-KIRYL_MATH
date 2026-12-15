@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  base: "/-KIRYL_MATH/",
+  base: "/",
   plugins: [react()],
   build: { sourcemap: false },
 });
