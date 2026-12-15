@@ -3,3 +3,5 @@ dist
 .env
 .env.local
 tests-json
+.DS_Store
+*.log
