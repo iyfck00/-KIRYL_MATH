@@ -7,8 +7,11 @@ import { useAuth } from "../../app/AuthContext";
 type Item = { starts_at: string; price: number; paid_at: string | null };
 type Summary = { conducted: number; received: number; outstanding: number; items: Item[] };
 const money = (n: number) => new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 }).format(n);
+
 export default function StudentFinance() {
-  const { tz } = useAuth();
+  const { role, tz } = useAuth();
+  if (role !== "student") return <div className="muted">Доступ разрешён только студентам.</div>;
+  
   const s = useAsync(() => rpc<Summary>("student_finance_summary"), []);
   return <><h1>Мои финансы</h1><p className="muted">Здесь показана стоимость проведённых занятий и состояние оплаты.</p>
     <Async s={s}>{(x) => <>
