@@ -6,8 +6,8 @@ import AdminTheory from "./components/AdminTheory"
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
+    <BrowserRouter basename= "-KIRYL_MATH"> 
+      <Routes> 
         <Route path="/" element={<RootLayout />}>
           <Route index element={<h1>Math Supabase Project</h1>} />
           <Route path="student/:folderId/page/:pageId" element={<StudentPage />} />
