@@ -9,7 +9,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<RootLayout />} index={true}>
+        <Route path="/" element={<RootLayout />}>
           <Route index element={<Home />} />
           <Route path="student/:folderId/page/:pageId" element={<StudentPage />} />
           <Route path="grade-five/course" element={<GradeFiveCourse />} />
