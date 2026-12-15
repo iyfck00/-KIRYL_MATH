@@ -3,13 +3,14 @@ import RootLayout from "./RootLayout"
 import GradeFiveCourse from "./GradeFiveCourse"
 import StudentPage from "./components/StudentPage"
 import AdminTheory from "./components/AdminTheory"
+import Home from "./components/Home"
 
 function App() {
   return (
-    <BrowserRouter basename= "-KIRYL_MATH"> 
-      <Routes> 
-        <Route path="/" element={<RootLayout />}>
-          <Route index element={<h1>Math Supabase Project</h1>} />
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<RootLayout />} index={true}>
+          <Route index element={<Home />} />
           <Route path="student/:folderId/page/:pageId" element={<StudentPage />} />
           <Route path="grade-five/course" element={<GradeFiveCourse />} />
           <Route path="admin/theory" element={<AdminTheory />} />
